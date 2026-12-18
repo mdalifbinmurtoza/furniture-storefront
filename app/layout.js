@@ -1,5 +1,6 @@
 import "@fontsource-variable/manrope";
 import "./globals.css";
+import SignUpTracker from "./account/sign-up-tracker";
 
 export const metadata = {
   title: "Furniture. | Modern Furniture Collection",
@@ -17,7 +18,10 @@ export default function RootLayout({ children }) {
           gtag('js', new Date());
         ` }} />
       </head>
-      <body>{children}</body>
+      <body>
+        <SignUpTracker />
+        {children}
+      </body>
     </html>
   );
 }

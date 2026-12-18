@@ -1,10 +1,11 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createRequire } from "node:module";
+import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { deliveryAddress, emailAddress, phoneNumber } from "../contact";
 import { authenticateCustomer, currentCustomer, endCustomerSession, registerCustomer, startCustomerSession } from "../server/customer-auth";
@@ -12,6 +13,7 @@ import { replaceCustomerPassword, updateCustomerAddress, updateCustomerProfile }
 import { imageType } from "../server/image-type";
 import { sendWelcomeEmail } from "../server/welcome-email";
 import { customerDestination } from "./return-to";
+import { signUpEventCookie } from "./sign-up-event";
 
 const attempts = new Map();
 
@@ -64,6 +66,18 @@ export async function signUpCustomer(_state, form) {
   const customerId = await registerCustomer(name, input.email, input.password, phone);
   if (!customerId) return { error: "An account already uses this email. Sign in to continue." };
   await startCustomerSession(customerId);
+  // A short-lived, non-identifying marker survives the server redirect to the account or checkout.
+  try {
+    (await cookies()).set(signUpEventCookie, randomBytes(16).toString("hex"), {
+      httpOnly: false,
+      secure: process.env.FURNITURE_WORKERS_BUILD === "1" || (await headers()).get("x-forwarded-proto") === "https",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 120,
+    });
+  } catch (error) {
+    console.error("Sign-up tracking marker could not be saved.", error?.code || error?.name);
+  }
   after(() => sendWelcomeEmail({ name, email: input.email }));
   revalidatePath("/admin");
   redirect(customerDestination(form.get("returnTo")));

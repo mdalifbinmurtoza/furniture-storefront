@@ -60,6 +60,8 @@ npx wrangler secret delete FURNITURE_ADMIN_PASSWORD
 
 ## লাইভ সাইট যাচাই
 
+নতুন গ্রাহকের welcome email চালু করতে প্রেরকের Gmail অ্যাকাউন্টে 2-Step Verification চালু করে এই সাইটের জন্য একটি App Password তৈরি করুন। Worker-এর **Settings → Variables and Secrets**-এ `GMAIL_SMTP_USER`-এ প্রেরকের Gmail ঠিকানা দিন এবং `GMAIL_APP_PASSWORD`-কে **Secret** হিসেবে যোগ করুন। দুটো মান সেভ করার পর নতুন টেস্ট অ্যাকাউন্ট রেজিস্টার করে ইমেইলটি মিলিয়ে দেখুন। [Google App Password নির্দেশিকা](https://support.google.com/accounts/answer/185833)
+
 - Storefront-এর পণ্য ও ছবি খুলে দেখুন।
 - একটি টেস্ট customer account খুলে checkout করুন। তারপর Admin থেকে সেই অর্ডারের status বদলে **My Account**-এ মিলিয়ে দেখুন।
 - Cash on Delivery কাজ করে। Online Payment Demo আগের মতো সিমুলেশন। লাইভ অনলাইন পেমেন্টের জন্য gateway সংযোগ আলাদাভাবে লাগবে।

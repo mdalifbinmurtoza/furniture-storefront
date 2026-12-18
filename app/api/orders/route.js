@@ -1,6 +1,8 @@
+import { after } from "next/server";
 import { isPaymentMethod, normalizeDelivery } from "../../checkout/order";
 import { orderIdPattern, shopCall } from "../../server/store";
 import { currentCustomer } from "../../server/customer-auth";
+import { sendOrderEmail } from "../../server/order-email";
 
 export async function POST(request) {
   if (!request.headers.get("content-type")?.startsWith("application/json")) {
@@ -29,6 +31,9 @@ export async function POST(request) {
       return Response.json({ error: "Your sign-in changed. Return to checkout and review your details." }, { status: 409 });
     }
     const result = await shopCall("placeOrder", { orderId, items, delivery, paymentMethod, expectedTotal, customerId });
+    if (result.status === 201) {
+      after(() => sendOrderEmail({ receipt: result.payload, delivery, hasAccount: Boolean(customerId) }));
+    }
     return Response.json(result.payload, { status: result.status });
   } catch (error) {
     console.error("Order storage failed", error.code || error.name);

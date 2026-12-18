@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { migrationTables } from "../app/server/store-schema.js";
 
 const input = process.argv[2];
+const keepLiveOrders = process.argv.includes("--keep-live-orders");
 const token = process.env.FURNITURE_MIGRATION_TOKEN;
 if (!input || !token || token.length < 32) {
   console.error("Use npm run cf:migrate -- https://your-worker.workers.dev with FURNITURE_MIGRATION_TOKEN in this shell.");
@@ -28,7 +29,7 @@ try {
   db.close();
 }
 
-const body = JSON.stringify({ version: 1, tables });
+const body = JSON.stringify({ version: 1, tables, ...(keepLiveOrders ? { keepLiveOrders: true } : {}) });
 if (Buffer.byteLength(body) > 20 * 1024 * 1024) throw new Error("This shop exceeds the 20 MiB one-time import limit.");
 const response = await fetch(new URL("/.deployment/import-store", url), {
   method: "POST",
@@ -45,3 +46,4 @@ if (!response.ok) {
 const result = await response.json();
 console.log(result.alreadyImported ? "This snapshot was already imported." :
   `Imported ${tables.products.length} products, ${tables.customers.length} customers and ${tables.orders.length} orders.`);
+if (result.keptLiveOrders) console.log(`Preserved ${result.keptLiveOrders} existing live orders.`);

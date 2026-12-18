@@ -145,18 +145,40 @@ export function storeOperations(db, transact) {
       return transact(() => {
         const imported = db.prepare("SELECT value FROM settings WHERE key = 'cloudflare-import'").get();
         if (imported?.value === fingerprint) return { alreadyImported: true };
-        const count = db.prepare("SELECT (SELECT COUNT(*) FROM orders) + (SELECT COUNT(*) FROM customers) AS count").get().count;
-        if (imported || count || db.prepare("SELECT 1 FROM settings WHERE key IN ('catalog-edited', 'admin-password')").get()) {
+        const { customers, orders } = db.prepare(
+          "SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orders) AS orders",
+        ).get();
+        if (imported || customers || (orders && snapshot.keepLiveOrders !== true) ||
+            db.prepare("SELECT 1 FROM settings WHERE key IN ('catalog-edited', 'admin-password')").get()) {
           return { conflict: true };
         }
+
+        const liveOrders = orders ? db.prepare("SELECT id, data, reserved FROM orders").all() : [];
+        const importedOrderIds = new Set(snapshot.tables.orders.map(([id]) => id));
+        if (liveOrders.some(({ id }) => importedOrderIds.has(id))) return { conflict: true };
+
+        // The incoming stock already accounts for local orders. Also reserve any units allocated by live orders.
+        const reservations = new Map();
+        for (const { data } of liveOrders.filter(({ reserved }) => reserved)) {
+          for (const { key, quantity } of JSON.parse(data).receipt.summary.items) {
+            reservations.set(key, (reservations.get(key) ?? 0) + quantity);
+          }
+        }
+        const reservedItems = Array.from(reservations, ([key, quantity]) => ({ key, quantity }));
+        const incomingLines = catalogLines(snapshot.tables.products.map(([, , data]) => JSON.parse(data)));
+        if (reservedItems.some(({ key, quantity }) => (incomingLines.get(key)?.variant.stock ?? -1) < quantity)) {
+          return { conflict: true };
+        }
+
         db.prepare("DELETE FROM products").run();
         db.prepare("DELETE FROM settings WHERE key = 'seeded'").run();
         for (const [table, columns] of Object.entries(migrationTables)) {
           const insert = db.prepare(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`);
           for (const row of snapshot.tables[table]) insert.run(...row.map((value) => value?.base64 ? Buffer.from(value.base64, "base64") : value));
         }
+        if (reservedItems.length) updateInventory(incomingLines, reservedItems, -1);
         db.prepare("INSERT INTO settings VALUES ('cloudflare-import', ?)").run(fingerprint);
-        return { imported: true };
+        return { imported: true, keptLiveOrders: liveOrders.length };
       });
     },
   };

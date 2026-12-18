@@ -6,3 +6,5 @@ export const orderStatuses = {
   delivered: "Delivered",
   cancelled: "Cancelled",
 };
+
+export const orderEmailStatuses = ["confirmed", "shipped", "delivered"];

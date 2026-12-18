@@ -3,6 +3,7 @@ import { products } from "../catalog";
 import { getProduct } from "../product-details";
 import { catalogLines, normalizeCart } from "../cart";
 import { orderPricing } from "../checkout/order";
+import { orderEmailStatuses } from "../order-status";
 import { migrationTables } from "./store-schema";
 
 export function seedStore(db, transact, importLegacy = () => {}) {
@@ -95,12 +96,25 @@ export function storeOperations(db, transact) {
     },
     changeOrderStatus(id, status) {
       return transact(() => {
-        const row = db.prepare("SELECT data, status, reserved FROM orders WHERE id = ?").get(id);
+        const row = db.prepare(`
+          SELECT data, status, reserved,
+            EXISTS(SELECT 1 FROM customer_orders WHERE order_id = orders.id) AS has_account
+          FROM orders WHERE id = ?
+        `).get(id);
         if (!row || row.status === "cancelled") return false;
+        if (row.status === status) return { notification: null };
         if (status === "cancelled" && row.reserved) updateInventory(catalogLines(readCatalog()), JSON.parse(row.data).receipt.summary.items, 1);
         db.prepare("UPDATE orders SET status = ?, updated = ?, reserved = ? WHERE id = ?")
           .run(status, new Date().toISOString(), status === "cancelled" ? 0 : row.reserved, id);
-        return true;
+        if (!orderEmailStatuses.includes(status)) return { notification: null };
+
+        const { receipt, delivery } = JSON.parse(row.data);
+        return {
+          notification: {
+            id, status, name: delivery?.name, email: delivery?.email,
+            hasAccount: Boolean(row.has_account), demo: receipt?.paymentMethod === "online-demo",
+          },
+        };
       });
     },
     placeOrder({ orderId, items, delivery, paymentMethod, expectedTotal, customerId }) {

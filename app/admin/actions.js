@@ -3,12 +3,14 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { orderStatuses } from "../order-status";
 import {
   adminSession, checkPassword, createAdmin, endSession, hasAdmin, localSetupAllowed, startSession,
 } from "../server/admin-auth";
 import { changeOrderStatus, orderIdPattern, readProduct, shopCall, writeProduct } from "../server/store";
 import { imageType } from "../server/image-type";
+import { sendOrderStatusEmail } from "../server/order-status-email";
 
 let failures = 0;
 let cooldown = 0;
@@ -160,9 +162,12 @@ export async function setOrderStatus(_state, form) {
   if (!(await adminSession())) redirect("/admin");
   const id = text(form, "id", 64);
   const status = text(form, "status", 20);
-  if (!orderIdPattern.test(id) || !Object.hasOwn(orderStatuses, status) || !(await changeOrderStatus(id, status))) {
+  if (!orderIdPattern.test(id) || !Object.hasOwn(orderStatuses, status)) {
     return { error: "This order’s status could not be updated." };
   }
+  const result = await changeOrderStatus(id, status);
+  if (!result) return { error: "This order’s status could not be updated." };
+  if (result.notification) after(() => sendOrderStatusEmail(result.notification));
   revalidatePath("/", "layout");
   redirect("/admin?view=orders&order=" + id + "&notice=status");
 }

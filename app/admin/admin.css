@@ -125,6 +125,29 @@
 .admin-message-body p a { color: var(--color-brand); text-decoration: underline; }
 .admin-message-text { white-space: pre-wrap; width: 100%; padding: .8rem; border-radius: .5rem; background: #f4f7f5; }
 .admin-message-empty { padding: 1.5rem; color: #63736a; text-align: center; }
+.admin-message-meta { display: grid; justify-items: end; gap: .18rem; flex-shrink: 0; }
+.admin-message-meta .admin-reply-label { color: #145431; font-weight: 750; }
+.admin-notification-status { font-size: .83rem; color: #63736a; }
+.admin-notification-sent { color: #145431; }
+.admin-notification-failed { color: #842f29; }
+.admin-contact-reply, .admin-reply-history { display: grid; gap: .75rem; width: 100%; }
+.admin-contact-reply > .admin-button { justify-self: start; }
+.admin-contact-compose { display: grid; gap: .8rem; width: 100%; padding: 1rem; border: 1px solid #dce8df; border-radius: .6rem; background: #f8fbf8; }
+.admin-contact-compose fieldset { min-width: 0; display: grid; gap: .8rem; }
+.admin-contact-compose label { display: grid; gap: .35rem; color: #22392e; font-size: .91rem; font-weight: 650; }
+.admin-contact-compose input, .admin-contact-compose textarea { min-width: 0; width: 100%; padding: .58rem .7rem; border: 1px solid #d5e1d9; border-radius: .47rem; background: white; font-weight: 400; }
+.admin-contact-compose textarea { resize: vertical; }
+.admin-reply-note { font-size: .8rem; color: #63736a; }
+.admin-reply-history { border-top: 1px solid #e0e9e3; padding-top: .8rem; }
+.admin-reply-history h3 { font-weight: 700; }
+.admin-reply-history article { display: grid; gap: .4rem; background: #f4f7f5; border-radius: .5rem; padding: .8rem; }
+.admin-reply-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .65rem; }
+.admin-reply-state { font-size: .8rem; color: #6b5a30; flex-shrink: 0; }
+.admin-reply-sent { color: #145431; }
+.admin-reply-failed { color: #842f29; }
+.admin-reply-history time { color: #63736a; font-size: .78rem; }
+.admin-reply-history p { white-space: pre-wrap; }
+.admin-reply-success { padding: .7rem .85rem; border-radius: .45rem; background: #e4f2e8; color: #145431; }
 .admin-login { min-height: 100dvh; display: grid; place-items: center; background: #f1f6f2; padding: 1.25rem; }
 .admin-login .admin-card { width: min(100%, 29rem); display: grid; gap: .8rem; padding: 1.65rem; }
 .admin-login-icon { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; color: var(--color-brand); background: #e8f3ec; border-radius: .6rem; }

@@ -44,11 +44,47 @@ export function storeOperations(db, transact) {
         if (count >= 3) return false;
         db.prepare("INSERT INTO contact_messages VALUES (?, ?, ?, ?, ?, ?, ?)")
           .run(id, name, email, topic, orderReference, message, now.toISOString());
+        db.prepare("INSERT INTO contact_email_notifications (message_id) VALUES (?)").run(id);
         return true;
       });
     },
+    finishContactNotification(id, delivered) {
+      db.prepare("UPDATE contact_email_notifications SET state = ? WHERE message_id = ? AND state = 'pending'")
+        .run(delivered ? "sent" : "failed", id);
+    },
     listContactMessages() {
-      return db.prepare("SELECT id, name, email, topic, order_reference, message, created_at FROM contact_messages ORDER BY created_at DESC, id DESC").all();
+      const messages = db.prepare(`
+        SELECT messages.*, notifications.state AS notification_state
+        FROM contact_messages AS messages LEFT JOIN contact_email_notifications AS notifications ON notifications.message_id = messages.id
+        ORDER BY messages.created_at DESC, messages.id DESC
+      `).all();
+      const replies = db.prepare("SELECT * FROM contact_replies ORDER BY created_at, id").all();
+      const inbox = new Map(messages.map((message) => [message.id, { ...message, replies: [] }]));
+      for (const reply of replies) inbox.get(reply.message_id)?.replies.push(reply);
+      return [...inbox.values()];
+    },
+    claimContactReply({ id, messageId, subject, body }) {
+      return transact(() => {
+        const message = db.prepare("SELECT id, name, email, topic FROM contact_messages WHERE id = ?").get(messageId);
+        if (!message) return { status: "missing" };
+        const previous = db.prepare("SELECT * FROM contact_replies WHERE id = ?").get(id);
+        if (previous) {
+          if (previous.message_id !== messageId || previous.subject !== subject || previous.body !== body) return { status: "conflict" };
+          if (previous.state === "sending" && Date.parse(previous.created_at) < Date.now() - 120_000) return { status: "unconfirmed" };
+          return { status: previous.state };
+        }
+        const busy = db.prepare("SELECT 1 FROM contact_replies WHERE message_id = ? AND state = 'sending' AND created_at >= ?")
+          .get(messageId, new Date(Date.now() - 120_000).toISOString());
+        if (busy) return { status: "busy" };
+        db.prepare("INSERT INTO contact_replies VALUES (?, ?, ?, ?, 'sending', ?)")
+          .run(id, messageId, subject, body, new Date().toISOString());
+        return { status: "claimed", recipient: message };
+      });
+    },
+    finishContactReply(id, delivered) {
+      db.prepare("UPDATE contact_replies SET state = ? WHERE id = ? AND state = 'sending'")
+        .run(delivered ? "sent" : "failed", id);
+      return db.prepare("SELECT state FROM contact_replies WHERE id = ?").get(id)?.state;
     },
     addNewsletterSubscriber(email, subscribedAt, unsubscribeHash) {
       return db.prepare("INSERT INTO newsletter_subscribers VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING")

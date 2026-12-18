@@ -27,7 +27,7 @@ function connectWorkerSmtp({ connectionTimeout }, callback) {
   socket.once("error", onError);
 }
 
-export async function sendStoreEmail(kind, { email, subject, text, html }) {
+export async function sendStoreEmail(kind, { email, subject, text, html, replyTo }) {
   const user = process.env.GMAIL_SMTP_USER?.trim();
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
   if (!user || !pass) return false;
@@ -47,6 +47,7 @@ export async function sendStoreEmail(kind, { email, subject, text, html }) {
     await smtp.sendMail({
       from: { name: "Furniture.", address: user },
       to: { address: email },
+      ...(replyTo ? { replyTo: { address: replyTo } } : {}),
       subject, text, html,
       signal: AbortSignal.timeout(15000),
     });

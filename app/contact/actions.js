@@ -1,14 +1,31 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { emailAddress } from "../contact.js";
+import { headers } from "next/headers";
+import { after } from "next/server";
+import { contactEmailAddress } from "../contact.js";
+import { sendContactNotification } from "../server/contact-email";
 import { shopCall } from "../server/store";
 import { contactTopics } from "./topics";
+
+const attempts = new Map();
+
+async function allowContactMessage() {
+  const request = await headers();
+  const ip = request.get("cf-connecting-ip") || request.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+  const now = Date.now();
+  for (const [key, attempt] of attempts) if (attempt.until <= now) attempts.delete(key);
+  const attempt = attempts.get(ip) || { count: 0, until: now + 5 * 60_000 };
+  if (attempt.count >= 5) return false;
+  attempt.count++;
+  attempts.set(ip, attempt);
+  return true;
+}
 
 export async function submitContactMessage(_state, form) {
   const read = (key) => typeof form.get(key) === "string" ? form.get(key).trim() : "";
   const name = read("name");
-  const email = emailAddress(read("email")).toLowerCase();
+  const email = contactEmailAddress(read("email")).toLowerCase();
   const topic = read("topic");
   const orderReference = read("orderReference");
   const message = read("message");
@@ -18,10 +35,18 @@ export async function submitContactMessage(_state, form) {
       orderReference.length > 80 || message.length < 10 || message.length > 3000) {
     return { error: "Please enter your name, a valid email, a topic, and a message of 10–3000 characters." };
   }
+  if (!(await allowContactMessage())) return { error: "Too many messages from this connection. Please try again in a few minutes." };
 
   try {
-    const saved = await shopCall("addContactMessage", {
-      id: randomUUID(), name, email, topic, orderReference, message,
+    const inquiry = { id: randomUUID(), name, email, topic, orderReference, message };
+    const saved = await shopCall("addContactMessage", inquiry);
+    if (saved) after(async () => {
+      const delivered = await sendContactNotification(inquiry);
+      try {
+        await shopCall("finishContactNotification", inquiry.id, delivered);
+      } catch (error) {
+        console.error("Contact notification status could not be saved.", error?.code || error?.name);
+      }
     });
     return saved ? { success: "Thank you! Your message has been received by the Furniture. team." } :
       { error: "You’ve sent several messages recently. Please try again in a few minutes." };

@@ -3,6 +3,11 @@ export function emailAddress(value) {
   return email.length <= 180 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
 }
 
+export function contactEmailAddress(value) {
+  const email = emailAddress(value);
+  return /[,;<>:"()\\]/.test(email) ? "" : email;
+}
+
 export function phoneNumber(value) {
   const phone = typeof value === "string" ? value.trim() : "";
   return /^[+\d\s().-]{7,35}$/.test(phone) && phone.replace(/\D/g, "").length >= 7 ? phone : "";

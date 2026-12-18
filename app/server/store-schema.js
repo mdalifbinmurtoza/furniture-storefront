@@ -12,6 +12,7 @@ export const storeSchema = `
   CREATE TABLE IF NOT EXISTS customer_sessions (token TEXT PRIMARY KEY, customer_id TEXT NOT NULL REFERENCES customers(id), expires INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS customer_orders (order_id TEXT PRIMARY KEY REFERENCES orders(id), customer_id TEXT NOT NULL REFERENCES customers(id));
   CREATE INDEX IF NOT EXISTS customer_orders_owner ON customer_orders(customer_id);
+  CREATE TABLE IF NOT EXISTS newsletter_subscribers (email TEXT PRIMARY KEY COLLATE NOCASE, subscribed_at TEXT NOT NULL, unsubscribe_hash TEXT NOT NULL UNIQUE);
 `;
 
 export const orderIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;

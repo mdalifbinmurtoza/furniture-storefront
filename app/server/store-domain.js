@@ -34,6 +34,17 @@ export function storeOperations(db, transact) {
   }
 
   return {
+    addNewsletterSubscriber(email, subscribedAt, unsubscribeHash) {
+      return db.prepare("INSERT INTO newsletter_subscribers VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING")
+        .run(email, subscribedAt, unsubscribeHash).changes === 1;
+    },
+    listNewsletterSubscribers() {
+      return db.prepare("SELECT email, subscribed_at FROM newsletter_subscribers ORDER BY subscribed_at DESC, email").all();
+    },
+    removeNewsletterSubscriber(unsubscribeHash) {
+      db.prepare("DELETE FROM newsletter_subscribers WHERE unsubscribe_hash = ?").run(unsubscribeHash);
+      return true;
+    },
     readCatalog,
     readProduct(id) {
       const row = db.prepare("SELECT data, revision FROM products WHERE id = ?").get(id);

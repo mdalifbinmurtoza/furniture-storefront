@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Armchair, ArrowLeft, ArrowRight, ArrowUpRight, Box, ChevronDown, Expand, Facebook,
-  Headphones, Heart, Instagram, Mail, Menu, Minus, Plus, Search, ShoppingBag,
+  Headphones, Heart, Instagram, Menu, Minus, Plus, Search, ShoppingBag,
   ShoppingCart, Trash2, UserRound, Wallet, X, Youtube,
 } from "lucide-react";
 import {
@@ -17,6 +17,7 @@ import ProductDetail from "./product-detail";
 import { productHref } from "./product-details";
 import { IconButton, Photo, Rating } from "./store-ui";
 import { useStorefrontMotion } from "./storefront-motion";
+import NewsletterForm from "./newsletter/form";
 
 const saleSeconds = 4 * 86400 + 14 * 3600 + 48 * 60 + 18;
 const chairSeconds = 5 * 86400 + 12 * 3600 + 30 * 60 + 25;
@@ -145,7 +146,6 @@ export default function Storefront({ detail, products }) {
   const [loaded, setLoaded] = useState(false);
   const [faq, setFaq] = useState(1);
   const [elapsed, setElapsed] = useState(0);
-  const [newsletter, setNewsletter] = useState("");
   const roomTrack = useRef(null);
   const productTrack = useRef(null);
   const motionScope = useRef(null);
@@ -237,7 +237,7 @@ export default function Storefront({ detail, products }) {
         <div className="promo-bar">
           <div className="container promo-inner">
             <a className="phone" href="tel:+123456789">Call Us : +123-456-789</a>
-            <p>Sign up and GET 25% OFF for your first order. <a href={home + "#newsletter"}>Sign up now</a></p>
+            <p>Get news about furniture offers and new collections. <a href={home + "#newsletter"}>Sign up now</a></p>
             <Socials home={home} />
           </div>
         </div>
@@ -432,15 +432,8 @@ export default function Storefront({ detail, products }) {
         <section id="newsletter" className="section bg-surface text-center">
           <div className="container">
             <SectionHeading label="Our Newsletter">Subscribe to Our Newsletter to Get<br /><em>Updates to Our Latest Collection</em></SectionHeading>
-            <p className="newsletter-copy">Get 25% off on your first order just by subscribing to our newsletter</p>
-            <form className="newsletter-form" onSubmit={(event) => {
-              event.preventDefault();
-              setNewsletter("Newsletter sign-up will be available soon.");
-            }}>
-              <label><span><Mail /></span><input type="email" aria-label="Email address" placeholder="Enter Email Address" required /></label>
-              <button className="pill yellow-pill" type="submit">Subscribe</button>
-            </form>
-            {newsletter && <p className="newsletter-status" role="status">{newsletter}</p>}
+            <p className="newsletter-copy">Get emails about special offers, new furniture, and restocks.</p>
+            <NewsletterForm />
           </div>
         </section>
       </main>}

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Box, ClipboardList, LockKeyhole, LogOut, Package, Plus, Search, TriangleAlert, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Box, ClipboardList, LockKeyhole, LogOut, Mail, Package, Plus, Search, TriangleAlert, UsersRound } from "lucide-react";
 import { money } from "../catalog";
 import { orderStatuses } from "../order-status";
 import { Photo } from "../store-ui";
 import { adminSession, hasAdmin, localSetupAllowed } from "../server/admin-auth";
 import { listCustomers, readCustomerProfile } from "../server/customer-profile";
-import { listOrders, readCatalog, readProduct } from "../server/store";
+import { listOrders, readCatalog, readProduct, shopCall } from "../server/store";
 import { signOut } from "./actions";
 import { LoginForm, ProductForm, StatusForm } from "./forms";
 import Customers from "./customers";
@@ -136,6 +136,25 @@ function AdminLogin({ setup, local }) {
   );
 }
 
+function Subscribers({ subscribers }) {
+  return (
+    <section className="admin-card admin-table-card">
+      <div className="admin-table-toolbar"><h2>Newsletter Subscribers</h2><span>{subscribers.length} subscribed</span></div>
+      <div className="admin-table-scroll">
+        <table>
+          <thead><tr><th scope="col">Email address</th><th scope="col">Subscribed on</th></tr></thead>
+          <tbody>
+            {subscribers.map(({ email, subscribed_at: date }) => (
+              <tr key={email}><td>{email}</td><td><time dateTime={date}>{dateFormat.format(new Date(date))}</time></td></tr>
+            ))}
+            {!subscribers.length && <tr><td className="admin-empty" colSpan={2}>No newsletter subscribers yet.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 export default async function AdminPage({ searchParams }) {
   if (!(await adminSession())) {
     const setup = !(await hasAdmin());
@@ -143,19 +162,20 @@ export default async function AdminPage({ searchParams }) {
   }
 
   const params = await searchParams;
-  const view = ["orders", "customers"].includes(params.view) ? params.view : "products";
+  const view = ["orders", "customers", "subscribers"].includes(params.view) ? params.view : "products";
   const q = typeof params.q === "string" ? params.q.slice(0, 120) : "";
   const selectedStatus = typeof params.status === "string" && Object.hasOwn(orderStatuses, params.status) ? params.status : "";
-  const [products, orders, entry, customer] = await Promise.all([
+  const [products, orders, entry, customer, subscribers] = await Promise.all([
     view === "products" ? readCatalog() : [],
-    view !== "customers" ? listOrders() : [],
+    view === "products" || view === "orders" ? listOrders() : [],
     view === "products" && typeof params.edit === "string" ? readProduct(params.edit) : null,
     view === "customers" && typeof params.customer === "string" ? readCustomerProfile(params.customer) : null,
+    view === "subscribers" ? shopCall("listNewsletterSubscribers") : [],
   ]);
   const editing = view === "products" && (params.new === "1" || typeof params.edit === "string");
   const order = view === "orders" && typeof params.order === "string" ? orders.find(({ id }) => id === params.order) : null;
   const customers = view === "customers" && !customer ? await listCustomers() : [];
-  const title = view === "customers" ? customer?.name || "Customers" : view === "orders" ? order ? `Order #${order.id.slice(0, 8).toUpperCase()}` : "Orders" :
+  const title = view === "subscribers" ? "Subscriber" : view === "customers" ? customer?.name || "Customers" : view === "orders" ? order ? `Order #${order.id.slice(0, 8).toUpperCase()}` : "Orders" :
     editing ? entry ? "Edit Product" : params.new === "1" ? "Add Product" : "Product Unavailable" : "Products";
   const notice = typeof params.notice === "string" && Object.hasOwn(notices, params.notice) ? notices[params.notice] : "";
   const lowStock = products.filter((product) => product.variants.some(({ stock }) => stock <= 5)).length;
@@ -168,6 +188,7 @@ export default async function AdminPage({ searchParams }) {
           <Link href="/admin" aria-current={view === "products" ? "page" : undefined}><Package /> Products</Link>
           <Link href="/admin?view=orders" aria-current={view === "orders" ? "page" : undefined}><ClipboardList /> Orders</Link>
           <Link href="/admin?view=customers" aria-current={view === "customers" ? "page" : undefined}><UsersRound /> Customers</Link>
+          <Link href="/admin?view=subscribers" aria-current={view === "subscribers" ? "page" : undefined}><Mail aria-hidden="true" /> Subscriber</Link>
         </nav>
         <Link href="/" className="admin-store-link">View Store <ArrowUpRight /></Link>
       </aside>
@@ -200,6 +221,7 @@ export default async function AdminPage({ searchParams }) {
           {view === "products" && editing && (entry || params.new === "1" ? <ProductForm key={entry?.product.id || "new"} entry={entry} /> : <p>This product is no longer available.</p>)}
           {view === "orders" && (order ? <OrderDetail order={order} /> : <Orders orders={orders} status={selectedStatus} />)}
           {view === "customers" && <Customers customers={customers} customer={customer} q={q} />}
+          {view === "subscribers" && <Subscribers subscribers={subscribers} />}
         </div>
       </main>
     </div>

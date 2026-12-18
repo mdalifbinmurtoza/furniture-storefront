@@ -9,11 +9,11 @@ import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { deliveryAddress, emailAddress, phoneNumber } from "../contact";
 import { authenticateCustomer, currentCustomer, endCustomerSession, registerCustomer, startCustomerSession } from "../server/customer-auth";
-import { replaceCustomerPassword, updateCustomerAddress, updateCustomerProfile } from "../server/customer-profile";
+import { readCustomerProfile, replaceCustomerPassword, updateCustomerAddress, updateCustomerProfile } from "../server/customer-profile";
 import { imageType } from "../server/image-type";
 import { sendWelcomeEmail } from "../server/welcome-email";
 import { customerDestination } from "./return-to";
-import { signUpEventCookie } from "./sign-up-event";
+import { signUpConsentCookie, signUpEventCookie } from "./sign-up-event";
 
 const attempts = new Map();
 
@@ -68,19 +68,36 @@ export async function signUpCustomer(_state, form) {
   await startCustomerSession(customerId);
   // A short-lived, non-identifying marker survives the server redirect to the account or checkout.
   try {
-    (await cookies()).set(signUpEventCookie, randomBytes(16).toString("hex"), {
-      httpOnly: false,
+    const jar = await cookies();
+    const eventId = randomBytes(16).toString("hex");
+    const options = {
       secure: process.env.FURNITURE_WORKERS_BUILD === "1" || (await headers()).get("x-forwarded-proto") === "https",
       sameSite: "lax",
       path: "/",
       maxAge: 120,
-    });
+    };
+    if (form.get("trackingConsent") === "yes") {
+      jar.set(signUpConsentCookie, `${eventId}:${customerId}`, { ...options, httpOnly: true });
+    }
+    jar.set(signUpEventCookie, eventId, { ...options, httpOnly: false });
   } catch (error) {
     console.error("Sign-up tracking marker could not be saved.", error?.code || error?.name);
   }
   after(() => sendWelcomeEmail({ name, email: input.email }));
   revalidatePath("/admin");
   redirect(customerDestination(form.get("returnTo")));
+}
+
+export async function readSignUpTrackingContact(eventId) {
+  if (typeof eventId !== "string" || !/^[a-f0-9]{32}$/.test(eventId)) return null;
+  const jar = await cookies();
+  const consentMarker = jar.get(signUpConsentCookie)?.value;
+  if (jar.get(signUpEventCookie)?.value !== eventId || !consentMarker?.startsWith(`${eventId}:`)) return null;
+  const customer = await currentCustomer();
+  if (!customer || consentMarker !== `${eventId}:${customer.id}`) return null;
+  jar.delete(signUpConsentCookie);
+  const profile = await readCustomerProfile(customer.id);
+  return profile ? { name: profile.name, email: profile.email, phone: profile.phone } : null;
 }
 
 export async function signOutCustomer() {

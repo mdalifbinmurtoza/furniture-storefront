@@ -21,6 +21,7 @@ export default function CustomerAuthForm({ register, returnTo }) {
         {register && <small id="password-help">Use at least 12 characters.</small>}
       </div>
       {register && <label>Confirm password<input type="password" name="confirmPassword" autoComplete="new-password" minLength={12} maxLength={128} required /></label>}
+      {register && <label className="customer-tracking-consent"><input type="checkbox" name="trackingConsent" value="yes" /><span>Allow Furniture. to use my name, email and phone number for advertising conversion measurement with Google and Meta.</span></label>}
       {state?.error && <p className="customer-form-error" role="alert">{state.error}</p>}
       <button className="pill green-pill" type="submit" disabled={pending}>
         {pending ? "Please wait…" : register ? "Create Account" : "Sign In"} <ArrowRight aria-hidden="true" />

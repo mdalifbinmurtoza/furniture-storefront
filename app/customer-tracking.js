@@ -71,3 +71,17 @@ export async function customerTrackingData(delivery, name, consent) {
   ].map(async ([key, hash]) => [key, await hash]))).filter(([, value]) => value));
   return { customer_data, customer_data_hashed, google_user_data, meta_user_data };
 }
+
+export async function signUpCustomerTrackingData(contact) {
+  if (!contact || !globalThis.crypto?.subtle) return {};
+  const name = String(contact.name || "").trim();
+  const data = await customerTrackingData(contact, splitCustomerName(name), true);
+  const { shipping_address: _rawAddress, ...customer_data } = data.customer_data;
+  const { shipping_address: _hashedAddress, ...customer_data_hashed } = data.customer_data_hashed;
+  return {
+    customer_data: { name, ...customer_data },
+    customer_data_hashed: { name: await sha256(normalize(name)), ...customer_data_hashed },
+    google_user_data: data.google_user_data,
+    meta_user_data: data.meta_user_data,
+  };
+}

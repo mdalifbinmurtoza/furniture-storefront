@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "furniture-storefront",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SHOP_STORE", "class_name": "ShopStore" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ShopStore"] }
+  ]
+}

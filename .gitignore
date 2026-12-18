@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.open-next/
+.open-next-tmp/
+.wrangler/
+.dev.vars*
+.env*
+.orders/
+.store/
+*.log

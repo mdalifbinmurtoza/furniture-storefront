@@ -81,7 +81,7 @@ export function trackCheckoutStart(mode, summary) {
   }
 }
 
-export function trackPurchase(receipt) {
+export function trackPurchase(receipt, customerData = {}) {
   if (!receipt?.id || !receipt.summary?.items?.length || sentPurchases.has(receipt.id)) return;
   let previous = [];
   try {
@@ -98,8 +98,11 @@ export function trackPurchase(receipt) {
     tax: 0,
     shipping: receipt.summary.shipping,
     items,
-  }, { demo_order: demo, payment_type: demo ? "Online Payment Demo" : "Cash on Delivery" })) {
+  }, { demo_order: demo, payment_type: demo ? "Online Payment Demo" : "Cash on Delivery", customer_data_consent: Boolean(customerData.customer_data), ...customerData })) {
     sentPurchases.add(receipt.id);
+    try {
+      window.dataLayer.push({ customer_data_consent: false, customer_data: null, customer_data_hashed: null, google_user_data: null, meta_user_data: null });
+    } catch { /* Best effort. */ }
     try { localStorage.setItem(purchaseStorageKey, JSON.stringify([...previous, receipt.id].slice(-200))); } catch { /* Best effort. */ }
     resetCheckoutTracking();
   }

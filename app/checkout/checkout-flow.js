@@ -9,6 +9,7 @@ import { catalogLines } from "../cart";
 import { money } from "../catalog";
 import { Photo } from "../store-ui";
 import { summaryItems, trackCheckoutStart, trackItems, trackPurchase } from "../ecommerce";
+import { customerTrackingData, splitCustomerName } from "../customer-tracking";
 import { deliveryFields, isPaymentMethod, normalizeDelivery, orderPricing, paymentMethods } from "./order";
 import { checkoutHref, completeCheckout, readCheckoutCart, readDraft, readReceipt, saveDraft } from "./session";
 
@@ -89,7 +90,9 @@ export function DeliveryCheckout({ mode, products, customer }) {
 
   function continueToPayment(event) {
     event.preventDefault();
-    const delivery = normalizeDelivery(Object.fromEntries(new FormData(event.currentTarget)));
+    const form = Object.fromEntries(new FormData(event.currentTarget));
+    const customerName = { firstName: form.firstName.trim(), lastName: form.lastName.trim() };
+    const delivery = normalizeDelivery({ ...form, name: [customerName.firstName, customerName.lastName].filter(Boolean).join(" ") });
     if (!delivery) {
       setError("Check your delivery details. Enter a valid email address and phone number.");
       return;
@@ -97,9 +100,9 @@ export function DeliveryCheckout({ mode, products, customer }) {
 
     const details = { mode, items: state.items, delivery, paymentMethod: method, customerId };
     const previous = state.draft;
-    const sameOrder = previous && JSON.stringify({ ...previous, id: undefined }) === JSON.stringify(details);
+    const sameOrder = previous && JSON.stringify({ ...previous, id: undefined, customerName: undefined, trackingConsent: undefined }) === JSON.stringify(details);
     try {
-      saveDraft({ ...details, id: sameOrder ? previous.id : crypto.randomUUID() });
+      saveDraft({ ...details, customerName, trackingConsent: form.trackingConsent === "yes", id: sameOrder ? previous.id : crypto.randomUUID() });
       trackItems("add_shipping_info", summaryItems(orderPricing(state.items, lines)), { shipping_tier: "Standard delivery" });
       router.push("/checkout/payment");
     } catch {
@@ -108,6 +111,7 @@ export function DeliveryCheckout({ mode, products, customer }) {
   }
 
   const summary = state && orderPricing(state.items, lines);
+  const savedName = state?.draft?.customerName || splitCustomerName(state?.draft?.delivery?.name || customer?.name);
   return (
     <CheckoutShell step={0} title="Checkout">
       {!summary ? <p role="status">Loading checkout…</p> : !summary.items.length ? (
@@ -122,7 +126,9 @@ export function DeliveryCheckout({ mode, products, customer }) {
             <section className="checkout-card" aria-labelledby="delivery-title">
               <h2 id="delivery-title"><Truck aria-hidden="true" /> Delivery Details</h2>
               <div className="checkout-fields">
-                {deliveryFields.map(({ name, label, type = "text", autoComplete, maxLength, wide }) => (
+                <label>First name<input name="firstName" autoComplete="given-name" maxLength={100} defaultValue={savedName.firstName} required /></label>
+                <label>Last name<input name="lastName" autoComplete="family-name" maxLength={100} defaultValue={savedName.lastName} /></label>
+                {deliveryFields.filter(({ name }) => name !== "name").map(({ name, label, type = "text", autoComplete, maxLength, wide }) => (
                   <label className={wide ? "checkout-field-wide" : ""} key={name}>
                     {label}
                     <input name={name} type={type} autoComplete={autoComplete} maxLength={maxLength} defaultValue={state.draft?.delivery?.[name] || customer?.[name] || ""} required />
@@ -139,6 +145,7 @@ export function DeliveryCheckout({ mode, products, customer }) {
                 </label>
               ))}
             </fieldset>
+            <label className="checkout-card checkout-tracking-consent"><input type="checkbox" name="trackingConsent" value="yes" defaultChecked={state.draft?.trackingConsent === true} /><span>Allow Furniture. to use my contact and shipping information for advertising conversion measurement with Google and Meta.</span></label>
             {error && <p className="checkout-error" role="alert">{error}</p>}
             <button className="pill green-pill checkout-primary" type="submit">Continue to Payment <ArrowRight aria-hidden="true" /></button>
           </form>
@@ -180,7 +187,11 @@ export function PaymentCheckout({ products, customerId }) {
         return;
       }
 
-      trackPurchase(data);
+      let customerData = {};
+      try {
+        customerData = await customerTrackingData(draft.delivery, draft.customerName || splitCustomerName(draft.delivery.name), draft.trackingConsent === true);
+      } catch { /* Order confirmation must not depend on tracking. */ }
+      trackPurchase(data, customerData);
 
       try {
         completeCheckout(draft, data);

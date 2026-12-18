@@ -103,6 +103,8 @@ h2 { font-size: 3rem; font-weight: 700; line-height: 1.13; letter-spacing: -.04r
 .contact-form p.contact-form-success, .contact-form p.contact-form-error { padding: .8rem .95rem; border-radius: .55rem; margin-top: 1rem; }
 .contact-form p.contact-form-success { color: #195831; background: #e9f4eb; }
 .contact-form p.contact-form-error { color: #822c26; background: #f9e9e5; }
+.checkout-tracking-consent { display: flex; align-items: flex-start; gap: .7rem; line-height: 1.6; font-size: .9rem; color: var(--muted); }
+.checkout-tracking-consent input { flex: 0 0 auto; width: 1rem; height: 1rem; margin-top: .25rem; accent-color: var(--color-brand); }
 @media (max-width: 800px) {
   .contact-hero-layout { grid-template-columns: 1fr; gap: 1.6rem; padding-block: 2.25rem; }
   .contact-breadcrumb { margin-bottom: 1.2rem; }

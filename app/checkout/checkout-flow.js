@@ -8,6 +8,7 @@ import { customerAuthHref } from "../account/return-to";
 import { catalogLines } from "../cart";
 import { money } from "../catalog";
 import { Photo } from "../store-ui";
+import { summaryItems, trackCheckoutStart, trackItems, trackPurchase } from "../ecommerce";
 import { deliveryFields, isPaymentMethod, normalizeDelivery, orderPricing, paymentMethods } from "./order";
 import { checkoutHref, completeCheckout, readCheckoutCart, readDraft, readReceipt, saveDraft } from "./session";
 
@@ -83,6 +84,7 @@ export function DeliveryCheckout({ mode, products, customer }) {
     const draft = previous?.mode === mode && (previous.customerId ?? null) === customerId ? previous : null;
     if (isPaymentMethod(draft?.paymentMethod)) setMethod(draft.paymentMethod);
     setState({ items, draft });
+    if (Object.keys(items).length) trackCheckoutStart(mode, orderPricing(items, lines));
   }, [mode, lines, customerId]);
 
   function continueToPayment(event) {
@@ -98,6 +100,7 @@ export function DeliveryCheckout({ mode, products, customer }) {
     const sameOrder = previous && JSON.stringify({ ...previous, id: undefined }) === JSON.stringify(details);
     try {
       saveDraft({ ...details, id: sameOrder ? previous.id : crypto.randomUUID() });
+      trackItems("add_shipping_info", summaryItems(orderPricing(state.items, lines)), { shipping_tier: "Standard delivery" });
       router.push("/checkout/payment");
     } catch {
       setError("Your browser could not save the checkout details. Please enable session storage and try again.");
@@ -165,6 +168,7 @@ export function PaymentCheckout({ products, customerId }) {
     setPending(true);
     setError("");
     try {
+      trackItems("add_payment_info", summaryItems(summary), { payment_type: method.name });
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -175,6 +179,8 @@ export function PaymentCheckout({ products, customerId }) {
         setError(data.error || "Your order could not be saved. Please try again.");
         return;
       }
+
+      trackPurchase(data);
 
       try {
         completeCheckout(draft, data);

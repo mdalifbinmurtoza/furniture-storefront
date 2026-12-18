@@ -19,6 +19,8 @@ import { IconButton, Photo, Rating } from "./store-ui";
 import { useStorefrontMotion } from "./storefront-motion";
 import NewsletterForm from "./newsletter/form";
 import ContactContent from "./contact/content";
+import { cartItems, listItems, productItem, pushEcommerce, resetCheckoutTracking, trackItems } from "./ecommerce";
+import { useEcommerceImpression } from "./ecommerce-impressions";
 
 const saleSeconds = 4 * 86400 + 14 * 3600 + 48 * 60 + 18;
 const chairSeconds = 5 * 86400 + 12 * 3600 + 30 * 60 + 25;
@@ -78,30 +80,48 @@ function Price({ product }) {
   return <p className="price">{money(product.price)} {product.original > product.price && <del>{money(product.original)}</del>}</p>;
 }
 
-function ProductCard({ product, saved, onSave, onAdd, seconds, deal = false }) {
+function ProductCard({ product, saved, onSave, onAdd, onSelect, seconds, deal = false }) {
   const href = productHref(product.id);
   const image = product.imageSrc || product.variants[0].imageSrc;
   const timed = product.timed && !deal;
   return (
     <article className={`product-card ${deal ? "deal-card" : ""}`}>
       <div className={`product-media ${timed ? "product-media-timed" : ""}`}>
-        <Link href={href} className="product-photo" aria-label={`View ${product.name}`}>
+        <Link href={href} className="product-photo" aria-label={`View ${product.name}`} onClick={onSelect}>
           <Photo src={image} alt={product.name} width={627} height={627} />
         </Link>
         {product.original > product.price && <span className="discount">{Math.round((1 - product.price / product.original) * 100)}% off</span>}
         <div className="product-actions flex flex-col">
           <IconButton icon={Heart} label={`${saved ? "Remove" : "Save"} ${product.name} ${saved ? "from" : "to"} wishlist`} onClick={onSave} pressed={saved} />
-          <Link href={href} className="icon-button" aria-label={`Details for ${product.name}`}><Expand aria-hidden="true" /></Link>
+          <Link href={href} className="icon-button" aria-label={`Details for ${product.name}`} onClick={onSelect}><Expand aria-hidden="true" /></Link>
           <IconButton icon={ShoppingBag} label={`Add ${product.name} to cart`} onClick={onAdd} disabled={!product.variants[0].stock} />
         </div>
         {timed && <Countdown seconds={seconds} compact />}
       </div>
       <div className="product-copy">
         <div className="product-meta flex items-center justify-between"><span>{product.type}</span>{!deal && product.rating && <Rating value={product.rating} />}</div>
-        <h3><Link href={href}>{product.name}</Link></h3>
+        <h3><Link href={href} onClick={onSelect}>{product.name}</Link></h3>
         <Price product={product} />
-        {deal && <><Rating value={product.rating} /><p className="deal-description">{placeholder}</p><Link className="text-link inline-flex items-center" href={href}>Shop Now <ArrowRight /></Link></>}
+        {deal && <><Rating value={product.rating} /><p className="deal-description">{placeholder}</p><Link className="text-link inline-flex items-center" href={href} onClick={onSelect}>Shop Now <ArrowRight /></Link></>}
       </div>
+    </article>
+  );
+}
+
+function PromotionCard({ image, discount, title, products, onBrowse }) {
+  const ref = useRef(null);
+  const promotion = {
+    promotion_id: image,
+    promotion_name: title,
+    creative_name: `${title} banner`,
+    creative_slot: "collection_banner",
+    items: products.filter((product) => product.type === "Chair").map((product) => productItem(product)),
+  };
+  useEcommerceImpression(ref, "view_promotion", promotion);
+  return (
+    <article className={`ad-card ad-${image}`} ref={ref}>
+      <Photo name={image} alt="" />
+      <div><p>{discount}</p><h2>{title}</h2><p className="ad-description">{placeholder.slice(0, 65)}</p><ShopButton href="#products" onClick={() => { pushEcommerce("select_promotion", promotion); onBrowse("Chair"); }} /></div>
     </article>
   );
 }
@@ -149,14 +169,21 @@ export default function Storefront({ detail, products, contact = false }) {
   const [elapsed, setElapsed] = useState(0);
   const roomTrack = useRef(null);
   const productTrack = useRef(null);
+  const dealTrack = useRef(null);
+  const flashTrack = useRef(null);
+  const panelListTrack = useRef(null);
+  const cartRef = useRef({});
+  const savedRef = useRef([]);
   const motionScope = useRef(null);
   useStorefrontMotion(motionScope, detail?.id);
 
   useEffect(() => {
     function loadCart() {
       const data = readShopStorage();
-      setCart(normalizeCart(data.cart, lines));
-      setSaved(Array.isArray(data.saved) ? products.filter(({ id }) => data.saved.includes(id)).map(({ id }) => id) : []);
+      cartRef.current = normalizeCart(data.cart, lines);
+      savedRef.current = Array.isArray(data.saved) ? products.filter(({ id }) => data.saved.includes(id)).map(({ id }) => id) : [];
+      setCart(cartRef.current);
+      setSaved(savedRef.current);
     }
     function updateCart(event) {
       if (event.key === storageKey || event.key === null) loadCart();
@@ -192,14 +219,34 @@ export default function Storefront({ detail, products, contact = false }) {
   const total = cartProducts.reduce((sum, { variant, quantity }) => sum + quantity * variant.price, 0);
   const visibleProducts = products.filter((item) => (tab === "all" || item.groups.includes(tab)) && (!category || item.type === category));
   const searchResults = products.filter((item) => `${item.name} ${item.type}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const dealProducts = ["recliner-wood", "recliner-steel", "wooden-sofa"].flatMap((id) => products.filter((product) => product.id === id));
+  const wishlistProducts = products.filter(({ id }) => saved.includes(id));
+  const collectionName = tabs.find(({ value }) => value === tab)?.label || "All Products";
+  const collectionList = { item_list_id: `collection_${tab}${category ? `_${category.toLowerCase().replace(/\W+/g, "_")}` : ""}`, item_list_name: category ? `${collectionName} - ${category}` : collectionName };
+  const dealsList = { item_list_id: "deals_of_the_day", item_list_name: "Deals of the Day" };
+  const panelList = panel?.type === "search" ? { item_list_id: "search_results", item_list_name: "Search Results" } : { item_list_id: "wishlist", item_list_name: "Wishlist" };
+  const panelProducts = panel?.type === "search" ? searchResults : wishlistProducts;
+  const flashPromotion = { promotion_id: "flash_sale", promotion_name: "Flash Sale", creative_name: "Flash Sale banner", creative_slot: "homepage_flash_sale", items: products.map((product) => productItem(product)) };
   const home = detail || contact ? "/" : "";
+
+  useEcommerceImpression(productTrack, "view_item_list", home ? null : { ...collectionList, items: listItems(visibleProducts, collectionList) });
+  useEcommerceImpression(dealTrack, "view_item_list", home ? null : { ...dealsList, items: listItems(dealProducts, dealsList) });
+  useEcommerceImpression(flashTrack, "view_promotion", home ? null : flashPromotion);
+  useEcommerceImpression(panelListTrack, "view_item_list", panel?.type === "search" || panel?.type === "wishlist" ? { ...panelList, items: listItems(panelProducts, panelList) } : null);
 
   function open(type, title, item) {
     setPanel({ type, title, item });
+    if (type === "cart") trackItems("view_cart", cartItems(cartRef.current, lines));
   }
 
   function changeQuantity(key, amount) {
-    setCart((current) => setCartQuantity(current, key, (current[key] || 0) + amount, lines));
+    const before = cartRef.current[key] || 0;
+    const next = setCartQuantity(cartRef.current, key, before + amount, lines);
+    const delta = (next[key] || 0) - before;
+    cartRef.current = next;
+    setCart(next);
+    const line = lines.get(key);
+    if (line && delta) trackItems(delta > 0 ? "add_to_cart" : "remove_from_cart", [productItem(line.product, line.variant, Math.abs(delta))]);
   }
 
   function add(product) {
@@ -209,6 +256,7 @@ export default function Storefront({ detail, products, contact = false }) {
 
   function buy(key, quantity) {
     if (!startQuickBuy(key, quantity, lines)) return false;
+    resetCheckoutTracking();
     router.push(checkoutHref("buy-now"));
     return true;
   }
@@ -226,9 +274,20 @@ export default function Storefront({ detail, products, contact = false }) {
     setRoom(next);
   }
 
-  function renderProduct(product, deal = false) {
+  function selectItem(product, list, index) {
+    pushEcommerce("select_item", { ...list, items: [productItem(product, product.variants[0], 1, { ...list, index })] });
+  }
+
+  function toggleWishlist(product) {
+    const wasSaved = savedRef.current.includes(product.id);
+    savedRef.current = wasSaved ? savedRef.current.filter((id) => id !== product.id) : [...savedRef.current, product.id];
+    setSaved(savedRef.current);
+    if (!wasSaved) trackItems("add_to_wishlist", [productItem(product)]);
+  }
+
+  function renderProduct(product, list, index, deal = false) {
     return <ProductCard key={product.id} product={product} deal={deal} saved={saved.includes(product.id)} seconds={Math.max(0, chairSeconds - elapsed)}
-      onSave={() => setSaved((current) => current.includes(product.id) ? current.filter((id) => id !== product.id) : [...current, product.id])}
+      onSave={() => toggleWishlist(product)} onSelect={() => selectItem(product, list, index)}
       onAdd={() => add(product)} />;
   }
 
@@ -335,16 +394,16 @@ export default function Storefront({ detail, products, contact = false }) {
             </div>
           </div>
           <div className="bleed-track product-track" ref={productTrack} role="region" aria-label="Products" tabIndex={0}>
-            {visibleProducts.map((product) => renderProduct(product))}
+            {visibleProducts.map((product, index) => renderProduct(product, collectionList, index))}
           </div>
         </section>
 
         <section className="container flash-grid">
-          <div className="flash-copy bg-surface text-center">
+          <div className="flash-copy bg-surface text-center" ref={flashTrack}>
             <h2 className="store-section-title" data-motion-reveal>Flash <em>Sale!</em></h2>
             <p>Get 25% off - Limited Time Offer!</p>
             <Countdown seconds={Math.max(0, saleSeconds - elapsed)} />
-            <ShopButton href="#products" onClick={() => browse()} />
+            <ShopButton href="#products" onClick={() => { pushEcommerce("select_promotion", flashPromotion); browse(); }} />
           </div>
           <div className="flash-photo"><Photo name="flash-dining" alt="Wood dining set in a sunlit kitchen" /></div>
           <div className="flash-photo"><Photo name="flash-sofa" alt="Neutral sofa beside a sunny window" /></div>
@@ -355,18 +414,12 @@ export default function Storefront({ detail, products, contact = false }) {
             <div><SectionHeading label="Today Deals"><em>Deals</em> of the Day</SectionHeading></div>
             <p>{review.split(", eaque")[0]},</p>
           </div>
-          <div className="bleed-track deal-track" role="region" aria-label="Deals of the day" tabIndex={0}>
-            {["recliner-wood", "recliner-steel", "wooden-sofa"].flatMap((id) => {
-              const product = products.find((item) => item.id === id);
-              return product ? [renderProduct(product, true)] : [];
-            })}
+          <div className="bleed-track deal-track" ref={dealTrack} role="region" aria-label="Deals of the day" tabIndex={0}>
+            {dealProducts.map((product, index) => renderProduct(product, dealsList, index, true))}
           </div>
           <div className="container ad-grid grid grid-cols-2">
             {[["gaming", "Flat 20% Discount", "Latest Gaming Chairs"], ["wood-chair", "Flat 15% Discount", "Wood Chair Collection"]].map(([image, discount, title]) => (
-              <article className={`ad-card ad-${image}`} key={image}>
-                <Photo name={image} alt="" />
-                <div><p>{discount}</p><h2>{title}</h2><p className="ad-description">{placeholder.slice(0, 65)}</p><ShopButton href="#products" onClick={() => browse("Chair")} /></div>
-              </article>
+              <PromotionCard key={image} image={image} discount={discount} title={title} products={products} onBrowse={browse} />
             ))}
           </div>
         </section>
@@ -474,15 +527,15 @@ export default function Storefront({ detail, products, contact = false }) {
               </div>
               <div className="cart-summary">
                 <p className="flex justify-between"><span>Subtotal</span><strong>{money(total)}</strong></p>
-                <ShopButton href="/checkout">Checkout</ShopButton>
+                <ShopButton href="/checkout" onClick={resetCheckoutTracking}>Checkout</ShopButton>
                 <button className="text-link cart-continue" type="button" onClick={() => setPanel(null)}>Continue Shopping</button>
               </div>
             </>}
         </>}
-        {(panel?.type === "search" || panel?.type === "wishlist") && <div className="panel-list">
+        {(panel?.type === "search" || panel?.type === "wishlist") && <div className="panel-list" ref={panelListTrack}>
           {panel.type === "search" && <label className="search-field"><Search /><input type="search" aria-label="Search products" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search chairs, sofas, lighting…" /></label>}
-          {(panel.type === "search" ? searchResults : products.filter(({ id }) => saved.includes(id))).map((item) => <div className="panel-product" key={item.id}>
-            <Link href={productHref(item.id)} onClick={() => setPanel(null)}><Photo src={item.imageSrc || item.variants[0].imageSrc} alt="" width={627} height={627} /><span>{item.name}<small>{money(item.price)}</small></span></Link>
+          {panelProducts.map((item, index) => <div className="panel-product" key={item.id}>
+            <Link href={productHref(item.id)} onClick={() => { selectItem(item, panelList, index); setPanel(null); }}><Photo src={item.imageSrc || item.variants[0].imageSrc} alt="" width={627} height={627} /><span>{item.name}<small>{money(item.price)}</small></span></Link>
             <IconButton icon={ShoppingBag} label={`Add ${item.name} to cart`} onClick={() => add(item)} disabled={!item.variants[0].stock} />
           </div>)}
           {panel.type === "search" && searchResults.length === 0 && <p>No matching products.</p>}

@@ -1,5 +1,6 @@
 import { cartEntries, normalizeCart } from "../cart";
 import { addressFields, deliveryAddress, emailAddress, phoneNumber } from "../contact";
+import { unitDiscount } from "../ecommerce";
 
 export const paymentMethods = [
   { id: "cash", name: "Cash on Delivery", description: "Pay in cash when your order is delivered." },
@@ -29,11 +30,13 @@ export function orderPricing(cart, lines) {
   const items = cartEntries(normalizeCart(cart, lines), lines).map(({ product, variant, key, quantity }) => ({
     key,
     name: product.name,
+    category: product.type,
     variant: variant.label,
     image: product.image,
     imageSrc: variant.imageSrc,
     quantity,
     price: variant.price,
+    discount: unitDiscount(product, variant),
     total: variant.price * quantity,
   }));
   const subtotal = items.reduce((sum, item) => sum + item.total, 0);

@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, MessageCircle, Minus, Plus, ShoppingBag } from "lucide-react";
 import { cartKey } from "./cart";
 import { money } from "./catalog";
 import { relatedProducts } from "./product-details";
 import { IconButton, Photo, Rating } from "./store-ui";
+import { listItems, productItem, trackItems } from "./ecommerce";
+import { useEcommerceImpression } from "./ecommerce-impressions";
 
 const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/[+\s()-]/g, "");
 const hasWhatsappNumber = /^[1-9]\d{6,14}$/.test(whatsappNumber);
@@ -12,8 +14,17 @@ export default function ProductDetail({ motionRef, product, products, cart, read
   const [selectedId, setSelectedId] = useState(product.variants[0].id);
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState("");
+  const lastViewed = useRef(null);
+  const relatedTrack = useRef(null);
   const selected = product.variants.find(({ id }) => id === selectedId) || product.variants[0];
   const key = cartKey(product, selected);
+  const related = relatedProducts(product, products);
+  const relatedList = { item_list_id: "related_products", item_list_name: "Related Products" };
+  useEcommerceImpression(relatedTrack, "view_item_list", { ...relatedList, items: listItems(related, relatedList) });
+  useEffect(() => {
+    if (lastViewed.current === key) return;
+    if (trackItems("view_item", [productItem(product, selected)])) lastViewed.current = key;
+  }, [key, product, selected]);
   const inCart = cart[key] || 0;
   const available = selected.stock - inCart;
   const message = `Hi, I’m interested in ${product.name} (${selected.label}) at ${money(selected.price)} each.`;
@@ -114,7 +125,7 @@ export default function ProductDetail({ motionRef, product, products, cart, read
             <h2 id="related-heading" data-motion-reveal>Related <em>Products</em></h2>
             <a className="text-link inline-flex items-center" href="/#products">View all products <ArrowRight aria-hidden="true" /></a>
           </div>
-          <div className="detail-related-grid">{relatedProducts(product, products).map((item) => renderProduct(item))}</div>
+          <div className="detail-related-grid" ref={relatedTrack}>{related.map((item, index) => renderProduct(item, relatedList, index))}</div>
         </section>
       </div>
     </main>

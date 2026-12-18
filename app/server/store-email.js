@@ -30,7 +30,7 @@ function connectWorkerSmtp({ connectionTimeout }, callback) {
 export async function sendStoreEmail(kind, { email, subject, text, html }) {
   const user = process.env.GMAIL_SMTP_USER?.trim();
   const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, "");
-  if (!user || !pass) return;
+  if (!user || !pass) return false;
 
   try {
     const smtp = nodemailer.createTransport({
@@ -50,7 +50,9 @@ export async function sendStoreEmail(kind, { email, subject, text, html }) {
       subject, text, html,
       signal: AbortSignal.timeout(15000),
     });
+    return true;
   } catch (error) {
     console.error(`${kind} email delivery failed.`, error?.code, error?.responseCode, error?.originalCode);
+    return false;
   }
 }

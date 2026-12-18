@@ -9,6 +9,7 @@ import { listOrders, readCatalog, readProduct, shopCall } from "../server/store"
 import { signOut } from "./actions";
 import { LoginForm, ProductForm, StatusForm } from "./forms";
 import Customers from "./customers";
+import Subscribers from "./subscribers";
 import "./admin.css";
 
 export const dynamic = "force-dynamic";
@@ -136,25 +137,6 @@ function AdminLogin({ setup, local }) {
   );
 }
 
-function Subscribers({ subscribers }) {
-  return (
-    <section className="admin-card admin-table-card">
-      <div className="admin-table-toolbar"><h2>Newsletter Subscribers</h2><span>{subscribers.length} subscribed</span></div>
-      <div className="admin-table-scroll">
-        <table>
-          <thead><tr><th scope="col">Email address</th><th scope="col">Subscribed on</th></tr></thead>
-          <tbody>
-            {subscribers.map(({ email, subscribed_at: date }) => (
-              <tr key={email}><td>{email}</td><td><time dateTime={date}>{dateFormat.format(new Date(date))}</time></td></tr>
-            ))}
-            {!subscribers.length && <tr><td className="admin-empty" colSpan={2}>No newsletter subscribers yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
-
 export default async function AdminPage({ searchParams }) {
   if (!(await adminSession())) {
     const setup = !(await hasAdmin());
@@ -165,12 +147,13 @@ export default async function AdminPage({ searchParams }) {
   const view = ["orders", "customers", "subscribers"].includes(params.view) ? params.view : "products";
   const q = typeof params.q === "string" ? params.q.slice(0, 120) : "";
   const selectedStatus = typeof params.status === "string" && Object.hasOwn(orderStatuses, params.status) ? params.status : "";
-  const [products, orders, entry, customer, subscribers] = await Promise.all([
+  const [products, orders, entry, customer, subscribers, lastCampaign] = await Promise.all([
     view === "products" ? readCatalog() : [],
     view === "products" || view === "orders" ? listOrders() : [],
     view === "products" && typeof params.edit === "string" ? readProduct(params.edit) : null,
     view === "customers" && typeof params.customer === "string" ? readCustomerProfile(params.customer) : null,
     view === "subscribers" ? shopCall("listNewsletterSubscribers") : [],
+    view === "subscribers" ? shopCall("latestNewsletterCampaign") : null,
   ]);
   const editing = view === "products" && (params.new === "1" || typeof params.edit === "string");
   const order = view === "orders" && typeof params.order === "string" ? orders.find(({ id }) => id === params.order) : null;
@@ -221,7 +204,7 @@ export default async function AdminPage({ searchParams }) {
           {view === "products" && editing && (entry || params.new === "1" ? <ProductForm key={entry?.product.id || "new"} entry={entry} /> : <p>This product is no longer available.</p>)}
           {view === "orders" && (order ? <OrderDetail order={order} /> : <Orders orders={orders} status={selectedStatus} />)}
           {view === "customers" && <Customers customers={customers} customer={customer} q={q} />}
-          {view === "subscribers" && <Subscribers subscribers={subscribers} />}
+          {view === "subscribers" && <Subscribers subscribers={subscribers} lastCampaign={lastCampaign} />}
         </div>
       </main>
     </div>

@@ -13,6 +13,19 @@ export const storeSchema = `
   CREATE TABLE IF NOT EXISTS customer_orders (order_id TEXT PRIMARY KEY REFERENCES orders(id), customer_id TEXT NOT NULL REFERENCES customers(id));
   CREATE INDEX IF NOT EXISTS customer_orders_owner ON customer_orders(customer_id);
   CREATE TABLE IF NOT EXISTS newsletter_subscribers (email TEXT PRIMARY KEY COLLATE NOCASE, subscribed_at TEXT NOT NULL, unsubscribe_hash TEXT NOT NULL UNIQUE);
+  CREATE TABLE IF NOT EXISTS newsletter_unsubscribe_links (
+    token_hash TEXT PRIMARY KEY,
+    subscription_hash TEXT NOT NULL REFERENCES newsletter_subscribers(unsubscribe_hash) ON DELETE CASCADE
+  );
+  CREATE TABLE IF NOT EXISTS newsletter_campaigns (
+    id TEXT PRIMARY KEY, subject TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS newsletter_campaign_recipients (
+    campaign_id TEXT NOT NULL REFERENCES newsletter_campaigns(id), email TEXT NOT NULL,
+    subscription_hash TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending', started_at TEXT,
+    PRIMARY KEY (campaign_id, email)
+  );
+  CREATE INDEX IF NOT EXISTS newsletter_campaign_pending ON newsletter_campaign_recipients(campaign_id, state, email);
 `;
 
 export const orderIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;

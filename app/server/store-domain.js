@@ -5,6 +5,7 @@ import { catalogLines, normalizeCart } from "../cart";
 import { orderPricing } from "../checkout/order";
 import { orderEmailStatuses } from "../order-status";
 import { migrationTables } from "./store-schema";
+import { newsletterCampaignOperations } from "./newsletter-campaign-store";
 
 export function seedStore(db, transact, importLegacy = () => {}) {
   transact(() => {
@@ -34,6 +35,7 @@ export function storeOperations(db, transact) {
   }
 
   return {
+    ...newsletterCampaignOperations(db, transact),
     addNewsletterSubscriber(email, subscribedAt, unsubscribeHash) {
       return db.prepare("INSERT INTO newsletter_subscribers VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING")
         .run(email, subscribedAt, unsubscribeHash).changes === 1;
@@ -42,7 +44,11 @@ export function storeOperations(db, transact) {
       return db.prepare("SELECT email, subscribed_at FROM newsletter_subscribers ORDER BY subscribed_at DESC, email").all();
     },
     removeNewsletterSubscriber(unsubscribeHash) {
-      db.prepare("DELETE FROM newsletter_subscribers WHERE unsubscribe_hash = ?").run(unsubscribeHash);
+      db.prepare(`
+        DELETE FROM newsletter_subscribers WHERE unsubscribe_hash = ? OR unsubscribe_hash = (
+          SELECT subscription_hash FROM newsletter_unsubscribe_links WHERE token_hash = ?
+        )
+      `).run(unsubscribeHash, unsubscribeHash);
       return true;
     },
     readCatalog,

@@ -19,13 +19,14 @@ import { IconButton, Photo, Rating } from "./store-ui";
 import { useStorefrontMotion } from "./storefront-motion";
 import NewsletterForm from "./newsletter/form";
 import ContactContent from "./contact/content";
+import CalendlyContent from "./calendly/content";
 import { cartItems, listItems, productItem, pushEcommerce, resetCheckoutTracking, trackItems } from "./ecommerce";
 import { useEcommerceImpression } from "./ecommerce-impressions";
 
 const saleSeconds = 4 * 86400 + 14 * 3600 + 48 * 60 + 18;
 const chairSeconds = 5 * 86400 + 12 * 3600 + 30 * 60 + 25;
 const footerLinks = [
-  ["Company", ["About Us", "#about"], ["Blog", "#blog"], ["Contact Us", "/contact"], ["Career", "/contact"]],
+  ["Company", ["About Us", "#about"], ["Blog", "#blog"], ["Contact Us", "/contact"], ["Calendly", "/calendly"], ["Career", "/contact"]],
   ["Customer Services", ["My Account", "/account"], ["Track Your Order", "/account"], ["Return", "#faq"], ["FAQ", "#faq"]],
   ["Our Information", ["Privacy", "privacy"], ["User Terms & Condition", "terms"], ["Return Policy", "#faq"]],
 ];
@@ -154,7 +155,7 @@ function Overlay({ panel, close, children }) {
   );
 }
 
-export default function Storefront({ detail, products, contact = false }) {
+export default function Storefront({ detail, products, contact = false, calendly = false }) {
   const router = useRouter();
   const lines = useMemo(() => catalogLines(products), [products]);
   const [tab, setTab] = useState("latest");
@@ -227,7 +228,7 @@ export default function Storefront({ detail, products, contact = false }) {
   const panelList = panel?.type === "search" ? { item_list_id: "search_results", item_list_name: "Search Results" } : { item_list_id: "wishlist", item_list_name: "Wishlist" };
   const panelProducts = panel?.type === "search" ? searchResults : wishlistProducts;
   const flashPromotion = { promotion_id: "flash_sale", promotion_name: "Flash Sale", creative_name: "Flash Sale banner", creative_slot: "homepage_flash_sale", items: products.map((product) => productItem(product)) };
-  const home = detail || contact ? "/" : "";
+  const home = detail || contact || calendly ? "/" : "";
 
   useEcommerceImpression(productTrack, "view_item_list", home ? null : { ...collectionList, items: listItems(visibleProducts, collectionList) });
   useEcommerceImpression(dealTrack, "view_item_list", home ? null : { ...dealsList, items: listItems(dealProducts, dealsList) });
@@ -305,7 +306,7 @@ export default function Storefront({ detail, products, contact = false }) {
           <Brand home={home} />
           <nav className="main-nav flex items-center" aria-label="Main navigation">
             <a href={home + "#home"}>Home</a><a href={home + "#products"} onClick={() => browse()}>Shop</a><a href={home + "#categories"}>Categories</a>
-            <a href={home + "#about"}>About Us</a><Link href="/contact" aria-current={contact ? "page" : undefined}>Contact Us</Link><a href={home + "#blog"}>Blog</a>
+            <a href={home + "#about"}>About Us</a><Link href="/contact" aria-current={contact ? "page" : undefined}>Contact Us</Link><a href={home + "#blog"}>Blog</a><Link href="/calendly" aria-current={calendly ? "page" : undefined}>Calendly</Link>
           </nav>
           <div className="nav-actions flex items-center">
             <IconButton icon={Search} label="Search products" onClick={() => { setQuery(""); open("search", "Search Products"); }} />
@@ -319,7 +320,7 @@ export default function Storefront({ detail, products, contact = false }) {
         </div>
       </header>
 
-      {contact ? <ContactContent /> : detail ? (
+      {calendly ? <CalendlyContent /> : contact ? <ContactContent /> : detail ? (
         <ProductDetail key={detail.id} motionRef={motionScope} product={detail} products={products} cart={cart} ready={loaded} onAdd={changeQuantity} onBuy={buy} renderProduct={renderProduct} />
       ) : <main ref={motionScope}>
         <span className="motion-scroll-progress" data-motion-progress aria-hidden="true" />
@@ -545,7 +546,7 @@ export default function Storefront({ detail, products, contact = false }) {
         {panel?.type === "article" && <div className="editorial-panel"><Photo name={panel.item.image} alt="" /><p>{panel.item.body}</p></div>}
         {panel?.type === "gallery" && <div className="editorial-panel"><Photo name={panel.item} alt="Furniture and interior inspiration" /></div>}
         {panel?.type === "menu" && <nav className="mobile-nav" aria-label="Mobile navigation">
-          {[["Home", "#home"], ["Shop", "#products"], ["Categories", "#categories"], ["About Us", "#about"], ["Contact Us", "/contact"], ["Blog", "#blog"]].map(([label, href]) => href.startsWith("/") ? <Link key={href} href={href} onClick={() => setPanel(null)}>{label}<ArrowRight /></Link> : <a key={href} href={home + href} onClick={() => { if (href === "#products") browse(); setPanel(null); }}>{label}<ArrowRight /></a>)}
+          {[["Home", "#home"], ["Shop", "#products"], ["Categories", "#categories"], ["About Us", "#about"], ["Contact Us", "/contact"], ["Blog", "#blog"], ["Calendly", "/calendly"]].map(([label, href]) => href.startsWith("/") ? <Link key={href} href={href} onClick={() => setPanel(null)}>{label}<ArrowRight /></Link> : <a key={href} href={home + href} onClick={() => { if (href === "#products") browse(); setPanel(null); }}>{label}<ArrowRight /></a>)}
           <Link href="/account" onClick={() => setPanel(null)}>My Account <ArrowRight /></Link>
         </nav>}
         {(panel?.type === "privacy" || panel?.type === "terms") && <p className="editorial-panel">Contact the store for current policy information.</p>}

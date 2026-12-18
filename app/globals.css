@@ -58,12 +58,23 @@ h2 { font-size: 3rem; font-weight: 700; line-height: 1.13; letter-spacing: -.04r
 .brand { font-size: 1.55rem; font-weight: 750; white-space: nowrap; letter-spacing: -.03em; }
 .brand > span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; margin-right: .5rem; border-radius: 50%; color: var(--color-accent); background: var(--color-brand); font: italic 900 1.46rem Georgia, serif; }
 .brand b { color: var(--color-accent); }
-.main-nav { gap: 2.35rem; font-size: 1.08rem; }
+.main-nav { gap: clamp(.75rem, 1.5vw, 1.65rem); font-size: 1.08rem; white-space: nowrap; }
 .main-nav a:hover { color: var(--color-brand); text-decoration: underline; text-underline-offset: .2em; }
 .main-nav a[aria-current="page"] { color: var(--color-brand); font-weight: 700; }
 .nav-actions { gap: .52rem; }
 .cart-count { position: absolute; top: -.17rem; right: -.25rem; background: var(--color-accent); color: #241900; min-width: 1.35rem; padding: .12rem .28rem; border-radius: 999px; font-size: .76rem; text-align: center; font-weight: 700; }
 .menu-button { display: none; }
+
+.calendly-page { font-family: "Manrope Variable", Arial, sans-serif; }
+.calendly-hero { background: #f1f3ef; padding-block: 2.8rem; }
+.calendly-hero .contact-breadcrumb { margin-bottom: 1.3rem; }
+.calendly-hero h1 { color: var(--color-brand); font-size: clamp(2.25rem, 4vw, 3.5rem); font-weight: 750; letter-spacing: -.045em; line-height: 1.1; }
+.calendly-hero p { color: var(--muted); margin-top: .75rem; }
+.calendly-scheduling { width: 100%; max-width: 1100px; margin-inline: auto; padding-block: 1.5rem 2.5rem; }
+.calendly-embed { min-width: min(320px, 100%); height: 700px; }
+.calendly-fallback { text-align: center; margin-top: 1rem; font-size: .9rem; }
+.calendly-fallback a { display: inline-flex; gap: .3rem; align-items: center; text-decoration: underline; color: var(--color-brand); }
+.calendly-fallback svg { width: 1rem; height: 1rem; }
 
 .contact-page { color: var(--ink); font-family: "Manrope Variable", Arial, sans-serif; }
 .contact-hero { background: #f1f3ef; }
@@ -477,13 +488,18 @@ h2 { font-size: 3rem; font-weight: 700; line-height: 1.13; letter-spacing: -.04r
 
 @media (max-width: 900px) {
   :root { --gutter: 5vw; --gap: 1.5rem; }
-  .main-nav { gap: 1.25rem; }
+  .main-nav { gap: .85rem; font-size: .95rem; }
   .hero-layout { grid-template-columns: 55% 45%; padding-block: 6.5rem; }
   .hero h1 { font-size: 3.5rem; }
   .room-card { flex-basis: min(24rem, 85%); }
   .service { gap: .75rem; }
   .ad-card { padding-inline: 1.8rem; }
   .quote { margin-right: .75rem; }
+}
+
+@media (max-width: 800px) {
+  .main-nav { display: none; }
+  .menu-button { display: inline-flex; }
 }
 
 @media (max-width: 640px) {

@@ -26,6 +26,11 @@ export const storeSchema = `
     PRIMARY KEY (campaign_id, email)
   );
   CREATE INDEX IF NOT EXISTS newsletter_campaign_pending ON newsletter_campaign_recipients(campaign_id, state, email);
+  CREATE TABLE IF NOT EXISTS contact_messages (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL COLLATE NOCASE,
+    topic TEXT NOT NULL, order_reference TEXT NOT NULL, message TEXT NOT NULL, created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS contact_messages_email_created ON contact_messages(email, created_at);
 `;
 
 export const orderIdPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;

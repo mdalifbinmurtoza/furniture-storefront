@@ -18,11 +18,12 @@ import { productHref } from "./product-details";
 import { IconButton, Photo, Rating } from "./store-ui";
 import { useStorefrontMotion } from "./storefront-motion";
 import NewsletterForm from "./newsletter/form";
+import ContactContent from "./contact/content";
 
 const saleSeconds = 4 * 86400 + 14 * 3600 + 48 * 60 + 18;
 const chairSeconds = 5 * 86400 + 12 * 3600 + 30 * 60 + 25;
 const footerLinks = [
-  ["Company", ["About Us", "#about"], ["Blog", "#blog"], ["Contact Us", "#contact"], ["Career", "#contact"]],
+  ["Company", ["About Us", "#about"], ["Blog", "#blog"], ["Contact Us", "/contact"], ["Career", "/contact"]],
   ["Customer Services", ["My Account", "/account"], ["Track Your Order", "/account"], ["Return", "#faq"], ["FAQ", "#faq"]],
   ["Our Information", ["Privacy", "privacy"], ["User Terms & Condition", "terms"], ["Return Policy", "#faq"]],
 ];
@@ -133,7 +134,7 @@ function Overlay({ panel, close, children }) {
   );
 }
 
-export default function Storefront({ detail, products }) {
+export default function Storefront({ detail, products, contact = false }) {
   const router = useRouter();
   const lines = useMemo(() => catalogLines(products), [products]);
   const [tab, setTab] = useState("latest");
@@ -191,7 +192,7 @@ export default function Storefront({ detail, products }) {
   const total = cartProducts.reduce((sum, { variant, quantity }) => sum + quantity * variant.price, 0);
   const visibleProducts = products.filter((item) => (tab === "all" || item.groups.includes(tab)) && (!category || item.type === category));
   const searchResults = products.filter((item) => `${item.name} ${item.type}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const home = detail ? "/" : "";
+  const home = detail || contact ? "/" : "";
 
   function open(type, title, item) {
     setPanel({ type, title, item });
@@ -236,7 +237,7 @@ export default function Storefront({ detail, products }) {
       <header id="home">
         <div className="promo-bar">
           <div className="container promo-inner">
-            <a className="phone" href="tel:+123456789">Call Us : +123-456-789</a>
+            <Link className="phone" href="/contact">Need help? Contact us</Link>
             <p>Get news about furniture offers and new collections. <a href={home + "#newsletter"}>Sign up now</a></p>
             <Socials home={home} />
           </div>
@@ -245,7 +246,7 @@ export default function Storefront({ detail, products }) {
           <Brand home={home} />
           <nav className="main-nav flex items-center" aria-label="Main navigation">
             <a href={home + "#home"}>Home</a><a href={home + "#products"} onClick={() => browse()}>Shop</a><a href={home + "#categories"}>Categories</a>
-            <a href={home + "#about"}>About Us</a><a href="#contact">Contact Us</a><a href={home + "#blog"}>Blog</a>
+            <a href={home + "#about"}>About Us</a><Link href="/contact" aria-current={contact ? "page" : undefined}>Contact Us</Link><a href={home + "#blog"}>Blog</a>
           </nav>
           <div className="nav-actions flex items-center">
             <IconButton icon={Search} label="Search products" onClick={() => { setQuery(""); open("search", "Search Products"); }} />
@@ -259,7 +260,7 @@ export default function Storefront({ detail, products }) {
         </div>
       </header>
 
-      {detail ? (
+      {contact ? <ContactContent /> : detail ? (
         <ProductDetail key={detail.id} motionRef={motionScope} product={detail} products={products} cart={cart} ready={loaded} onAdd={changeQuantity} onBuy={buy} renderProduct={renderProduct} />
       ) : <main ref={motionScope}>
         <span className="motion-scroll-progress" data-motion-progress aria-hidden="true" />
@@ -441,14 +442,14 @@ export default function Storefront({ detail, products }) {
       <footer id="contact">
         <div className="footer-main">
           <div className="container footer-grid">
-            <div><Brand home={home} /><p>{placeholder}</p><Socials home={home} /></div>
+            <div><Brand home={home} /><p>Discover furniture for comfortable, thoughtfully furnished spaces.</p><Socials home={home} /></div>
             {footerLinks.map(([heading, ...links]) => <div key={heading}>
               <h2>{heading}</h2>
               {links.map(([label, href]) => href.startsWith("/") ? <Link key={label} href={href}>{label}</Link> :
-                href.startsWith("#") ? <a key={label} href={(href === "#contact" ? "" : home) + href}>{label}</a> :
+                href.startsWith("#") ? <a key={label} href={home + href}>{label}</a> :
                 <button type="button" key={label} onClick={() => open(href, label)}>{label}</button>)}
             </div>)}
-            <div><h2>Contact Info</h2><a href="tel:+123456789">+123-456-789</a><a href="mailto:info@example.com">info@example.com</a><p>8502 Preston Rd.<br />Inglewood, Maine 98380</p></div>
+            <div><h2>Contact Info</h2><Link href="/contact">Send us a message</Link><Link href="/account">Order support</Link><a href={home + "#faq"}>Frequently asked questions</a></div>
           </div>
         </div>
         <div className="footer-bottom"><div className="container flex items-center justify-between"><p>Copyright © 2024 Furniture. All Rights Reserved.</p><p>English <ChevronDown /> &nbsp; | &nbsp; USD <ChevronDown /></p></div></div>
@@ -491,7 +492,7 @@ export default function Storefront({ detail, products }) {
         {panel?.type === "article" && <div className="editorial-panel"><Photo name={panel.item.image} alt="" /><p>{panel.item.body}</p></div>}
         {panel?.type === "gallery" && <div className="editorial-panel"><Photo name={panel.item} alt="Furniture and interior inspiration" /></div>}
         {panel?.type === "menu" && <nav className="mobile-nav" aria-label="Mobile navigation">
-          {[["Home", "#home"], ["Shop", "#products"], ["Categories", "#categories"], ["About Us", "#about"], ["Contact Us", "#contact"], ["Blog", "#blog"]].map(([label, href]) => <a key={href} href={(href === "#contact" ? "" : home) + href} onClick={() => { if (href === "#products") browse(); setPanel(null); }}>{label}<ArrowRight /></a>)}
+          {[["Home", "#home"], ["Shop", "#products"], ["Categories", "#categories"], ["About Us", "#about"], ["Contact Us", "/contact"], ["Blog", "#blog"]].map(([label, href]) => href.startsWith("/") ? <Link key={href} href={href} onClick={() => setPanel(null)}>{label}<ArrowRight /></Link> : <a key={href} href={home + href} onClick={() => { if (href === "#products") browse(); setPanel(null); }}>{label}<ArrowRight /></a>)}
           <Link href="/account" onClick={() => setPanel(null)}>My Account <ArrowRight /></Link>
         </nav>}
         {(panel?.type === "privacy" || panel?.type === "terms") && <p className="editorial-panel">Contact the store for current policy information.</p>}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowUpRight, Box, ClipboardList, LockKeyhole, LogOut, Mail, Package, Plus, Search, TriangleAlert, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Box, ClipboardList, LockKeyhole, LogOut, Mail, MessageSquare, Package, Plus, Search, TriangleAlert, UsersRound } from "lucide-react";
 import { money } from "../catalog";
 import { orderStatuses } from "../order-status";
 import { Photo } from "../store-ui";
@@ -10,6 +10,7 @@ import { signOut } from "./actions";
 import { LoginForm, ProductForm, StatusForm } from "./forms";
 import Customers from "./customers";
 import Subscribers from "./subscribers";
+import Messages from "./messages";
 import "./admin.css";
 
 export const dynamic = "force-dynamic";
@@ -144,21 +145,22 @@ export default async function AdminPage({ searchParams }) {
   }
 
   const params = await searchParams;
-  const view = ["orders", "customers", "subscribers"].includes(params.view) ? params.view : "products";
+  const view = ["orders", "customers", "subscribers", "messages"].includes(params.view) ? params.view : "products";
   const q = typeof params.q === "string" ? params.q.slice(0, 120) : "";
   const selectedStatus = typeof params.status === "string" && Object.hasOwn(orderStatuses, params.status) ? params.status : "";
-  const [products, orders, entry, customer, subscribers, lastCampaign] = await Promise.all([
+  const [products, orders, entry, customer, subscribers, lastCampaign, messages] = await Promise.all([
     view === "products" ? readCatalog() : [],
     view === "products" || view === "orders" ? listOrders() : [],
     view === "products" && typeof params.edit === "string" ? readProduct(params.edit) : null,
     view === "customers" && typeof params.customer === "string" ? readCustomerProfile(params.customer) : null,
     view === "subscribers" ? shopCall("listNewsletterSubscribers") : [],
     view === "subscribers" ? shopCall("latestNewsletterCampaign") : null,
+    view === "messages" ? shopCall("listContactMessages") : [],
   ]);
   const editing = view === "products" && (params.new === "1" || typeof params.edit === "string");
   const order = view === "orders" && typeof params.order === "string" ? orders.find(({ id }) => id === params.order) : null;
   const customers = view === "customers" && !customer ? await listCustomers() : [];
-  const title = view === "subscribers" ? "Subscriber" : view === "customers" ? customer?.name || "Customers" : view === "orders" ? order ? `Order #${order.id.slice(0, 8).toUpperCase()}` : "Orders" :
+  const title = view === "messages" ? "Messages" : view === "subscribers" ? "Subscriber" : view === "customers" ? customer?.name || "Customers" : view === "orders" ? order ? `Order #${order.id.slice(0, 8).toUpperCase()}` : "Orders" :
     editing ? entry ? "Edit Product" : params.new === "1" ? "Add Product" : "Product Unavailable" : "Products";
   const notice = typeof params.notice === "string" && Object.hasOwn(notices, params.notice) ? notices[params.notice] : "";
   const lowStock = products.filter((product) => product.variants.some(({ stock }) => stock <= 5)).length;
@@ -172,6 +174,7 @@ export default async function AdminPage({ searchParams }) {
           <Link href="/admin?view=orders" aria-current={view === "orders" ? "page" : undefined}><ClipboardList /> Orders</Link>
           <Link href="/admin?view=customers" aria-current={view === "customers" ? "page" : undefined}><UsersRound /> Customers</Link>
           <Link href="/admin?view=subscribers" aria-current={view === "subscribers" ? "page" : undefined}><Mail aria-hidden="true" /> Subscriber</Link>
+          <Link href="/admin?view=messages" aria-current={view === "messages" ? "page" : undefined}><MessageSquare aria-hidden="true" /> Messages</Link>
         </nav>
         <Link href="/" className="admin-store-link">View Store <ArrowUpRight /></Link>
       </aside>
@@ -205,6 +208,7 @@ export default async function AdminPage({ searchParams }) {
           {view === "orders" && (order ? <OrderDetail order={order} /> : <Orders orders={orders} status={selectedStatus} />)}
           {view === "customers" && <Customers customers={customers} customer={customer} q={q} />}
           {view === "subscribers" && <Subscribers subscribers={subscribers} lastCampaign={lastCampaign} />}
+          {view === "messages" && <Messages messages={messages} />}
         </div>
       </main>
     </div>

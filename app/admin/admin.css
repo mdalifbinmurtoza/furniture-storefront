@@ -114,6 +114,17 @@
 .admin-newsletter-progress { display: grid; gap: .35rem; padding: .8rem; border: 1px solid #dce8df; background: #f4f8f5; border-radius: .52rem; color: #466357; font-size: .9rem; }
 .admin-newsletter-progress strong { color: #173b2c; overflow-wrap: anywhere; }
 .admin-newsletter-progress progress { width: 100%; height: .55rem; accent-color: var(--color-brand); }
+.admin-messages { display: grid; gap: .75rem; }
+.admin-messages .admin-section-heading span { font-size: .85rem; color: #526c5e; }
+.admin-message { border: 1px solid #e0e9e3; border-radius: .65rem; overflow: hidden; }
+.admin-message summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .9rem; cursor: pointer; color: #163327; background: #f4f8f5; }
+.admin-message summary span { min-width: 0; overflow-wrap: anywhere; }
+.admin-message summary small { display: block; color: #526c5e; margin-top: .18rem; }
+.admin-message summary time { flex-shrink: 0; font-size: .82rem; color: #526c5e; }
+.admin-message-body { display: grid; justify-items: start; gap: .65rem; padding: 1rem; color: #344d40; overflow-wrap: anywhere; }
+.admin-message-body p a { color: var(--color-brand); text-decoration: underline; }
+.admin-message-text { white-space: pre-wrap; width: 100%; padding: .8rem; border-radius: .5rem; background: #f4f7f5; }
+.admin-message-empty { padding: 1.5rem; color: #63736a; text-align: center; }
 .admin-login { min-height: 100dvh; display: grid; place-items: center; background: #f1f6f2; padding: 1.25rem; }
 .admin-login .admin-card { width: min(100%, 29rem); display: grid; gap: .8rem; padding: 1.65rem; }
 .admin-login-icon { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; color: var(--color-brand); background: #e8f3ec; border-radius: .6rem; }
@@ -133,7 +144,7 @@
   .admin-brand { margin-right: auto; }
   .admin-brand small { display: none; }
   .admin-brand > span { flex-basis: 1.65rem; height: 1.65rem; font-size: .9rem; }
-  .admin-sidebar nav { display: flex; margin: 0; gap: .15rem; }
+  .admin-sidebar nav { display: flex; flex-wrap: wrap; margin: 0; gap: .15rem; }
   .admin-sidebar nav a, .admin-store-link { margin: 0; padding: .48rem .5rem; font-size: .82rem; gap: .3rem; }
   .admin-store-link { display: none; }
   .admin-topbar { min-height: 2.7rem; padding-block: .45rem; }

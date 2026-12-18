@@ -36,6 +36,20 @@ export function storeOperations(db, transact) {
 
   return {
     ...newsletterCampaignOperations(db, transact),
+    addContactMessage({ id, name, email, topic, orderReference, message }) {
+      return transact(() => {
+        const now = new Date();
+        const since = new Date(now.getTime() - 10 * 60_000).toISOString();
+        const { count } = db.prepare("SELECT COUNT(*) AS count FROM contact_messages WHERE email = ? AND created_at >= ?").get(email, since);
+        if (count >= 3) return false;
+        db.prepare("INSERT INTO contact_messages VALUES (?, ?, ?, ?, ?, ?, ?)")
+          .run(id, name, email, topic, orderReference, message, now.toISOString());
+        return true;
+      });
+    },
+    listContactMessages() {
+      return db.prepare("SELECT id, name, email, topic, order_reference, message, created_at FROM contact_messages ORDER BY created_at DESC, id DESC").all();
+    },
     addNewsletterSubscriber(email, subscribedAt, unsubscribeHash) {
       return db.prepare("INSERT INTO newsletter_subscribers VALUES (?, ?, ?) ON CONFLICT(email) DO NOTHING")
         .run(email, subscribedAt, unsubscribeHash).changes === 1;

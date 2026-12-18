@@ -148,8 +148,15 @@ export function storeOperations(db, transact) {
         const { customers, orders } = db.prepare(
           "SELECT (SELECT COUNT(*) FROM customers) AS customers, (SELECT COUNT(*) FROM orders) AS orders",
         ).get();
-        if (imported || customers || (orders && snapshot.keepLiveOrders !== true) ||
+        if (imported || ((customers || orders) && snapshot.keepLiveData !== true) ||
             db.prepare("SELECT 1 FROM settings WHERE key IN ('catalog-edited', 'admin-password')").get()) {
+          return { conflict: true };
+        }
+
+        const importedCustomerIds = new Set(snapshot.tables.customers.map(([id]) => id));
+        const importedEmails = new Set(snapshot.tables.customers.map(([, , email]) => email.toLowerCase()));
+        const liveCustomers = customers ? db.prepare("SELECT id, email FROM customers").all() : [];
+        if (liveCustomers.some(({ id, email }) => importedCustomerIds.has(id) || importedEmails.has(email.toLowerCase()))) {
           return { conflict: true };
         }
 
@@ -178,7 +185,7 @@ export function storeOperations(db, transact) {
         }
         if (reservedItems.length) updateInventory(incomingLines, reservedItems, -1);
         db.prepare("INSERT INTO settings VALUES ('cloudflare-import', ?)").run(fingerprint);
-        return { imported: true, keptLiveOrders: liveOrders.length };
+        return { imported: true, keptLiveOrders: liveOrders.length, keptLiveCustomers: liveCustomers.length };
       });
     },
   };

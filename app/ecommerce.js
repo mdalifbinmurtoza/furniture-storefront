@@ -1,4 +1,4 @@
-import { cartEntries, cartKey } from "./cart";
+import { cartEntries, cartKey } from "./cart.js";
 
 export const ecommerceCurrency = "USD";
 
@@ -60,6 +60,31 @@ export function pushEcommerce(event, ecommerce, parameters = {}) {
 
 export function trackItems(event, items, details = {}) {
   return pushEcommerce(event, { value: itemsValue(items), items, ...details });
+}
+
+export function trackWhatsAppClick(product, variant, quantity) {
+  if (typeof window === "undefined") return false;
+  try {
+    const image = variant.imageSrc || product.imageSrc;
+    const item = productItem(product, variant, quantity, {
+      product_id: product.id,
+      variant_id: variant.id,
+      item_color: variant.color,
+      original_price: product.original || variant.price,
+      stock: variant.stock,
+      item_url: new URL(`/products/${encodeURIComponent(product.id)}`, window.location.origin).href,
+      ...(image ? { image_url: new URL(image, window.location.origin).href } : {}),
+      description: product.description || "",
+      materials: product.materials || "",
+      care: product.care || "",
+      ...(product.rating ? { rating: Number(product.rating) } : {}),
+    });
+    const eventId = globalThis.crypto?.randomUUID?.();
+    return pushEcommerce("whatsapp_button_click", { value: itemsValue([item]), items: [item] }, eventId ? { event_id: eventId } : {});
+  } catch {
+    // Analytics must never prevent the WhatsApp link from opening.
+    return false;
+  }
 }
 
 const checkoutTrackingKey = "furniture-ecommerce-checkout";

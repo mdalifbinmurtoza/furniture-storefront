@@ -4,7 +4,7 @@ import { cartKey } from "./cart";
 import { money } from "./catalog";
 import { relatedProducts } from "./product-details";
 import { IconButton, Photo, Rating } from "./store-ui";
-import { listItems, productItem, trackItems } from "./ecommerce";
+import { listItems, productItem, trackItems, trackWhatsAppClick } from "./ecommerce";
 import { useEcommerceImpression } from "./ecommerce-impressions";
 
 const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/[+\s()-]/g, "");
@@ -97,7 +97,7 @@ export default function ProductDetail({ motionRef, product, products, cart, read
             </div>
             {selected.stock > 0 && quantity > available && <p className="detail-cart-note">{inCart} already in your cart. You can add {available} more.</p>}
             <p className="detail-status" role="status">{status}</p>
-            <a className="pill detail-whatsapp" href={whatsappHref} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" /> Chat on WhatsApp</a>
+            <a className="pill detail-whatsapp" href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={() => trackWhatsAppClick(product, selected, quantity)}><MessageCircle aria-hidden="true" /> Chat on WhatsApp</a>
             {!hasWhatsappNumber && <p className="detail-whatsapp-note">Choose a contact in WhatsApp to share your inquiry.</p>}
           </div>
         </section>

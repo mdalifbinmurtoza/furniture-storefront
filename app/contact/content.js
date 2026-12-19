@@ -6,15 +6,19 @@ import { ArrowRight, ChevronRight, CircleHelp, Headphones, Mail, PackageCheck, S
 import { Photo } from "../store-ui";
 import { submitContactMessage } from "./actions";
 import { contactTopics } from "./topics";
+import { trackLead } from "../lead-tracking";
 
-const initialFields = { name: "", email: "", topic: "general", orderReference: "", message: "" };
+const initialFields = { firstName: "", lastName: "", email: "", topic: "general", orderReference: "", message: "" };
 
 function ContactForm() {
   const [state, action, pending] = useActionState(submitContactMessage, null);
   const [fields, setFields] = useState(initialFields);
 
   useEffect(() => {
-    if (state?.success) setFields(initialFields);
+    if (state?.success) {
+      trackLead("contact", state.tracking);
+      setFields(initialFields);
+    }
   }, [state]);
 
   function update(event) {
@@ -28,13 +32,15 @@ function ContactForm() {
       <p>Tell us how we can help and leave your email so our team can reply.</p>
       <fieldset disabled={pending}>
         <div className="contact-fields">
-          <label>Full name<input name="name" autoComplete="name" placeholder="Your name" value={fields.name} onChange={update} maxLength={120} required /></label>
-          <label>Email address<input type="email" name="email" autoComplete="email" placeholder="you@example.com" value={fields.email} onChange={update} maxLength={180} required /></label>
+          <label>First name<input name="firstName" autoComplete="given-name" placeholder="First name" value={fields.firstName} onChange={update} maxLength={120} required /></label>
+          <label><span className="contact-field-label">Last name <small>(optional)</small></span><input name="lastName" autoComplete="family-name" placeholder="Last name" value={fields.lastName} onChange={update} maxLength={120} /></label>
+          <label className="contact-field-full">Email address<input type="email" name="email" autoComplete="email" placeholder="you@example.com" value={fields.email} onChange={update} maxLength={180} required /></label>
           <label>How can we help?<select name="topic" value={fields.topic} onChange={update}>{Object.entries(contactTopics).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label><span className="contact-field-label">Order reference <small>(optional)</small></span><input name="orderReference" placeholder="e.g. AB123456" value={fields.orderReference} onChange={update} maxLength={80} /></label>
           <label className="contact-field-full">Your message<textarea name="message" rows={6} placeholder="Write your message here…" value={fields.message} onChange={update} minLength={10} maxLength={3000} required /></label>
           <label className="contact-trap" aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
         </div>
+        <label className="checkout-tracking-consent contact-tracking-consent"><input type="checkbox" name="trackingConsent" value="yes" /><span>Allow Furniture. to use my name and email for advertising conversion measurement with Google and Meta.</span></label>
         <button className="pill green-pill" type="submit" disabled={pending}>{pending ? "Sending…" : "Send Message"}<Send aria-hidden="true" /></button>
       </fieldset>
       {state?.error && <p className="contact-form-error" role="alert">{state.error}</p>}

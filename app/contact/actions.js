@@ -7,6 +7,7 @@ import { contactEmailAddress } from "../contact.js";
 import { sendContactNotification } from "../server/contact-email";
 import { shopCall } from "../server/store";
 import { contactTopics } from "./topics";
+import { splitCustomerName } from "../customer-tracking";
 
 const attempts = new Map();
 
@@ -24,14 +25,15 @@ async function allowContactMessage() {
 
 export async function submitContactMessage(_state, form) {
   const read = (key) => typeof form.get(key) === "string" ? form.get(key).trim() : "";
-  const name = read("name");
+  const { firstName, lastName } = form.has("firstName") ? { firstName: read("firstName"), lastName: read("lastName") } : splitCustomerName(read("name"));
+  const name = [firstName, lastName].filter(Boolean).join(" ");
   const email = contactEmailAddress(read("email")).toLowerCase();
   const topic = read("topic");
   const orderReference = read("orderReference");
   const message = read("message");
 
   if (read("website")) return { error: "Your message could not be submitted. Please try again." };
-  if (!name || name.length > 120 || !email || !Object.hasOwn(contactTopics, topic) ||
+  if (!firstName || name.length > 120 || !email || !Object.hasOwn(contactTopics, topic) ||
       orderReference.length > 80 || message.length < 10 || message.length > 3000) {
     return { error: "Please enter your name, a valid email, a topic, and a message of 10–3000 characters." };
   }
@@ -48,7 +50,10 @@ export async function submitContactMessage(_state, form) {
         console.error("Contact notification status could not be saved.", error?.code || error?.name);
       }
     });
-    return saved ? { success: "Thank you! Your message has been received by the Furniture. team." } :
+    return saved ? {
+      success: "Thank you! Your message has been received by the Furniture. team.",
+      tracking: { eventId: randomUUID(), contact: form.get("trackingConsent") === "yes" ? { firstName, lastName, email } : null },
+    } :
       { error: "You’ve sent several messages recently. Please try again in a few minutes." };
   } catch (error) {
     console.error("Contact message could not be saved.", error?.code || error?.name);

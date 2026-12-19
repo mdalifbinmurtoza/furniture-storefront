@@ -1,6 +1,6 @@
 "use server";
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
@@ -32,7 +32,10 @@ export async function subscribeNewsletter(_state, form) {
   try {
     const added = await shopCall("addNewsletterSubscriber", email, new Date().toISOString(), digest(token));
     if (added) after(() => sendNewsletterWelcome(email, token));
-    return { message: "Thanks! You’re subscribed to the Furniture. newsletter." };
+    return {
+      message: "Thanks! You’re subscribed to the Furniture. newsletter.",
+      ...(added ? { tracking: { eventId: randomUUID(), contact: form.get("trackingConsent") === "yes" ? { email } : null } } : {}),
+    };
   } catch (error) {
     console.error("Newsletter subscription failed.", error?.code || error?.name);
     return { error: "We couldn’t save your subscription. Please try again." };

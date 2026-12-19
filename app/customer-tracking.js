@@ -16,6 +16,8 @@ export function splitCustomerName(value) {
 }
 
 const normalize = (value) => String(value || "").trim().toLowerCase();
+const normalizeGoogleEmail = (email) => email.replace(/^([^@]+)@(gmail\.com|googlemail\.com)$/, (_, local, domain) => `${local.replace(/\./g, "")}@${domain}`);
+const metaName = (value) => normalize(value).replace(/[^\p{L}\p{N}]/gu, "");
 
 async function sha256(value) {
   if (!value) return "";
@@ -45,7 +47,7 @@ export async function customerTrackingData(delivery, name, consent) {
   };
 
   const address = customer_data.shipping_address;
-  const googleEmail = email.replace(/^([^@]+)@(gmail\.com|googlemail\.com)$/, (_, local, domain) => `${local.replace(/\./g, "")}@${domain}`);
+  const googleEmail = normalizeGoogleEmail(email);
   const [hashedEmail, hashedPhone, hashedFirst, hashedLast, hashedStreet, hashedCity, hashedPostal, hashedCountry] = await Promise.all([
     sha256(email), sha256(customer_data.phone_number), sha256(normalize(firstName)), sha256(normalize(lastName)),
     sha256(normalize(address.street)), sha256(normalize(address.city)), sha256(normalize(address.postal_code)), sha256(normalize(address.country)),
@@ -62,7 +64,6 @@ export async function customerTrackingData(delivery, name, consent) {
       street: address.street, city: address.city, postal_code: address.postal_code, country,
     } } : {}),
   };
-  const metaName = (value) => normalize(value).replace(/[^\p{L}\p{N}]/gu, "");
   const meta_user_data = Object.fromEntries((await Promise.all([
     ["em", sha256(email)], ["ph", sha256(phoneNumber.replace(/\D/g, ""))],
     ["fn", sha256(metaName(firstName))], ["ln", sha256(metaName(lastName))],
@@ -84,4 +85,20 @@ export async function signUpCustomerTrackingData(contact) {
     google_user_data: data.google_user_data,
     meta_user_data: data.meta_user_data,
   };
+}
+
+export async function leadCustomerTrackingData(contact) {
+  if (!contact || !globalThis.crypto?.subtle) return {};
+  const email = normalize(contact.email);
+  const customer_data = { email };
+  if (Object.hasOwn(contact, "firstName")) {
+    customer_data.first_name = String(contact.firstName || "").trim();
+    customer_data.last_name = String(contact.lastName || "").trim();
+  }
+  const customer_data_hashed = Object.fromEntries(await Promise.all(Object.entries(customer_data).map(async ([key, value]) => [key, await sha256(normalize(value))])));
+  const google_user_data = { sha256_email_address: await sha256(normalizeGoogleEmail(email)) };
+  const meta_user_data = { em: customer_data_hashed.email };
+  if (customer_data.first_name) meta_user_data.fn = await sha256(metaName(customer_data.first_name));
+  if (customer_data.last_name) meta_user_data.ln = await sha256(metaName(customer_data.last_name));
+  return { customer_data, customer_data_hashed, google_user_data, meta_user_data };
 }

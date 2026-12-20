@@ -9,7 +9,8 @@
   "preview_urls": false,
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "html_handling": "none"
   },
   "durable_objects": {
     "bindings": [{ "name": "SHOP_STORE", "class_name": "ShopStore" }]

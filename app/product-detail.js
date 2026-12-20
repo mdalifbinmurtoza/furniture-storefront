@@ -10,8 +10,8 @@ import { useEcommerceImpression } from "./ecommerce-impressions";
 const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/[+\s()-]/g, "");
 const hasWhatsappNumber = /^[1-9]\d{6,14}$/.test(whatsappNumber);
 
-export default function ProductDetail({ motionRef, product, products, cart, ready, onAdd, onBuy, renderProduct }) {
-  const [selectedId, setSelectedId] = useState(product.variants[0].id);
+export default function ProductDetail({ motionRef, product, products, initialVariantId, cart, ready, onAdd, onBuy, renderProduct }) {
+  const [selectedId, setSelectedId] = useState(initialVariantId || product.variants[0].id);
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState("");
   const lastViewed = useRef(null);

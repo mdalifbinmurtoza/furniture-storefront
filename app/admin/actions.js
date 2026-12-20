@@ -50,7 +50,8 @@ function text(form, field, limit) {
 }
 
 function slug(value) {
-  return value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+  // Leave room for the product suffix and variant UUID in catalogue item IDs.
+  return value.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 54);
 }
 
 function urlIsAllowed(value) {

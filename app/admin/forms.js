@@ -24,9 +24,34 @@ export function LoginForm({ setup }) {
 
 const emptyVariant = () => ({ key: crypto.randomUUID(), id: "", label: "", color: "#b7a599", price: "", stock: "0", imageSrc: "" });
 
+async function saveCatalogueProduct(state, form) {
+  const photo = form.get("photo");
+  if (photo?.type === "image/webp" && photo.size > 0 && photo.size <= 4_000_000) {
+    try {
+      // Meta accepts JPEG and PNG catalogue photos; convert a new WebP upload before saving.
+      const bitmap = await createImageBitmap(photo);
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext("2d");
+      context.fillStyle = "white";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const jpeg = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.9));
+      if (!jpeg || jpeg.size > 4_000_000) return { error: "Choose a smaller product photo for the catalogue." };
+      form.set("photo", new File([jpeg], photo.name.replace(/\.webp$/i, "") + ".jpg", { type: "image/jpeg" }));
+    } catch {
+      return { error: "This WebP photo could not be converted. Choose a JPEG or PNG photo." };
+    }
+  }
+  return saveProduct(state, form);
+}
+
 export function ProductForm({ entry }) {
   const product = entry?.product;
-  const [state, action, pending] = useActionState(saveProduct, null);
+  const [state, action, pending] = useActionState(saveCatalogueProduct, null);
   const [fields, setFields] = useState({
     name: product?.name || "",
     type: product?.type || "Chair",

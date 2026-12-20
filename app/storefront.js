@@ -155,7 +155,7 @@ function Overlay({ panel, close, children }) {
   );
 }
 
-export default function Storefront({ detail, products, contact = false, calendly = false }) {
+export default function Storefront({ detail, products, contact = false, calendly = false, initialVariantId }) {
   const router = useRouter();
   const lines = useMemo(() => catalogLines(products), [products]);
   const [tab, setTab] = useState("latest");
@@ -321,7 +321,7 @@ export default function Storefront({ detail, products, contact = false, calendly
       </header>
 
       {calendly ? <CalendlyContent /> : contact ? <ContactContent /> : detail ? (
-        <ProductDetail key={detail.id} motionRef={motionScope} product={detail} products={products} cart={cart} ready={loaded} onAdd={changeQuantity} onBuy={buy} renderProduct={renderProduct} />
+        <ProductDetail key={detail.id} motionRef={motionScope} product={detail} products={products} initialVariantId={initialVariantId} cart={cart} ready={loaded} onAdd={changeQuantity} onBuy={buy} renderProduct={renderProduct} />
       ) : <main ref={motionScope}>
         <span className="motion-scroll-progress" data-motion-progress aria-hidden="true" />
         <section className="hero bg-surface">

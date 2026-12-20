@@ -1,6 +1,7 @@
 import "@fontsource-variable/manrope";
 import "./globals.css";
 import SignUpTracker from "./account/sign-up-tracker";
+import PageViewTracker from "./page-view-tracker";
 
 export const metadata = {
   title: "Furniture. | Modern Furniture Collection",
@@ -16,6 +17,7 @@ export default function RootLayout({ children }) {
       <body>
         <noscript><iframe src="https://ynazppww.in.stape.io/ns.html?id=GTM-KQSTRSNK" height="0" width="0" style={{ display: "none", visibility: "hidden" }} /></noscript>
         <SignUpTracker />
+        <PageViewTracker />
         {children}
       </body>
     </html>
